@@ -22,6 +22,9 @@ FROM nginx:alpine AS serve
 # Copy the built app from the previous stage
 COPY --from=build /app/dist /usr/share/nginx/html
 
+# Compression and caching rules
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 # Expose port 80
 EXPOSE 80
 

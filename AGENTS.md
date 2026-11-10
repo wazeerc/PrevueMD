@@ -42,7 +42,7 @@ Single-page PWA markdown editor. Not a monorepo (pnpm-workspace.yaml is single-p
 
 ## Deploy
 - CI/CD (`.github/workflows/ci-cd.yml`): pushed to `main` → test → Docker build → push to `gcr.io/prevue-md/prevuemd` → deploy to GCP Cloud Run (`us-central1`)
-- Docker (multi-stage): `node:24-alpine` build → `nginx:alpine` serve
+- Docker (multi-stage): `node:24-alpine` build → `nginx:alpine` serve, with `nginx.conf` serving the build-time `.gz` files and long-lived caching for hashed assets
 - PWA: auto-register service worker via `vite-plugin-pwa`
 
 ## PRs & Commits
