@@ -132,9 +132,9 @@ const handleAnchorClick = (e: MouseEvent) => {
            motion-preset-focus motion-duration-500"
            @click.self="closeModal">
         <div
-             class="relative w-full h-full max-w-8xl mx-auto p-12 flex flex-col motion-preset-expand">
+             class="relative w-full h-full mx-auto flex flex-col p-2 sm:p-6 md:p-12 motion-preset-expand">
           <div
-               class="flex justify-between items-center mb-4 motion-preset-slide-up-lg motion-delay-500">
+               class="flex justify-between items-center mb-2 sm:mb-4 motion-preset-slide-up-lg motion-delay-500">
             <div class="flex items-center gap-2">
               <h3 id="modal-title"
                   class="text-xl font-semibold hidden md:block text-neutral-800 dark:text-neutral-200">
@@ -156,7 +156,7 @@ const handleAnchorClick = (e: MouseEvent) => {
                           aria-label="Close fullscreen preview" />
             </div>
           </div>
-          <div :class="cn('relative flex-1 overflow-auto bg-neutral-100 dark:bg-neutral-900 border-4 border-neutral-400/40 dark:border-neutral-600/10 rounded-lg p-8',
+          <div :class="cn('relative flex-1 overflow-auto bg-neutral-100 dark:bg-neutral-900 border-2 sm:border-4 border-neutral-400/40 dark:border-neutral-600/10 rounded-lg p-3 sm:p-6 md:p-8',
             store.getIsParsing && 'cursor-progress')"
                :aria-busy="store.getIsParsing"
                role="document"
