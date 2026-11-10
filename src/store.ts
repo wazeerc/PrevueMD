@@ -1,6 +1,7 @@
 import { cancelDraftSave, clearDraft, flushDraft as flushScheduledDraft, isDraftCacheable, loadDraft, scheduleSaveDraft } from "@/utils/draft-storage";
 import { copyToClipboard, downloadMarkdownFile, warnBeforeUnload } from "@/utils/lib";
 import { getCachedMarkdown, parseMarkdown } from "@/utils/markdown-parser";
+import { countCharacters, countWords, type MarkdownStats } from "@/utils/stats";
 import { defineStore } from "pinia";
 
 interface StoreState {
@@ -12,11 +13,6 @@ interface StoreState {
   isParsing: boolean;
   parseRequestId: number;
   lastParsedMarkdown: string | null;
-}
-
-interface MarkdownStats {
-  characters: number;
-  words: number;
 }
 
 interface StoreActions {
@@ -76,38 +72,6 @@ function waitForPreviewPaint(): Promise<void> {
 
     window.requestAnimationFrame(() => setTimeout(resolve, 0));
   });
-}
-
-function isWhitespaceCode(code: number): boolean {
-  return code <= 32
-    || code === 160
-    || code === 5760
-    || (code >= 8192 && code <= 8202)
-    || code === 8232
-    || code === 8233
-    || code === 8239
-    || code === 8287
-    || code === 12288;
-}
-
-/**
- * Counts words in the given text using Unicode-aware whitespace rules.
- * A word is any contiguous sequence of non-whitespace characters.
- */
-function countWords(text: string): number {
-  let wordCount = 0;
-  let isInsideWord = false;
-
-  for (let index = 0; index < text.length; index += 1) {
-    if (isWhitespaceCode(text.charCodeAt(index))) {
-      isInsideWord = false;
-    } else if (!isInsideWord) {
-      wordCount += 1;
-      isInsideWord = true;
-    }
-  }
-
-  return wordCount;
 }
 
 export const useStore = defineStore<
@@ -263,7 +227,7 @@ export const useStore = defineStore<
       const markdown = state.markdown ?? '';
 
       return {
-        characters: Array.from(markdown).length,
+        characters: countCharacters(markdown),
         words: countWords(markdown),
       };
     },
