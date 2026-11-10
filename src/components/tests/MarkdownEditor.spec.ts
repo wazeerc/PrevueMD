@@ -46,11 +46,19 @@ describe("MarkdownEditor component", () => {
     expect(store.getMarkdown).toBe(testInput);
   });
 
-  it("should display word and character counts", async () => {
+  it("should display word and char counts", async () => {
     await textarea.setValue("# Hello World");
 
     await vi.waitFor(() => {
-      expect(wrapper.text()).toContain("(3 words, 13 characters)");
+      expect(wrapper.text()).toContain("(3 words, 13 chars)");
+    });
+  });
+
+  it("should use singular units for a single word and char", async () => {
+    await textarea.setValue("a");
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("(1 word, 1 char)");
     });
   });
 

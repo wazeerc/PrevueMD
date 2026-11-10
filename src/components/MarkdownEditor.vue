@@ -3,7 +3,8 @@ import { useScrollSync } from '@/composables/useScrollSync';
 import { useStore } from "@/store";
 import { IconLibrary } from '@/utils/icons';
 import { cn, debounce } from "@/utils/lib";
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import type { MarkdownStats } from '@/utils/stats';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useToast } from 'vue-toastification';
 import AppTooltip from "./AppTooltip.vue";
 import IconButton from "./IconButton.vue";
@@ -79,36 +80,21 @@ const handleClearInput = (): void => {
   store.clearMarkdown();
 };
 
-function countWords(text: string): number {
-  let wordCount = 0;
-  let isInsideWord = false;
+const editorStats = ref<MarkdownStats>({ characters: 0, words: 0 });
 
-  for (let index = 0; index < text.length; index += 1) {
-    const isWhitespace = text.charCodeAt(index) <= 32;
-
-    if (isWhitespace) {
-      isInsideWord = false;
-    } else if (!isInsideWord) {
-      wordCount += 1;
-      isInsideWord = true;
-    }
-  }
-
-  return wordCount;
+function formatCount(count: number, singular: string): string {
+  return `${count} ${count === 1 ? singular : `${singular}s`}`;
 }
 
-const editorStats = ref({ characters: 0, words: 0 });
+const editorStatsLabel = computed(() =>
+  `(${formatCount(editorStats.value.words, 'word')}, ${formatCount(editorStats.value.characters, 'char')})`
+);
 
-function updateEditorStats(markdown: string): void {
-  editorStats.value = {
-    characters: markdown.length,
-    words: countWords(markdown),
-  };
+function updateEditorStats(): void {
+  editorStats.value = store.getMarkdownStats;
 }
 
-const debouncedUpdateEditorStats = debounce((markdown: unknown) => {
-  updateEditorStats(markdown as string);
-}, 150);
+const debouncedUpdateEditorStats = debounce(updateEditorStats, 150);
 
 const draftSavedIcon = IconLibrary('pencil', 'sm', 'secondary', 'default');
 const resetButtonRef = ref<HTMLElement | null>(null);
@@ -116,7 +102,7 @@ const editorRef = ref<HTMLTextAreaElement | null>(null);
 const { onScroll, syncScroll } = useScrollSync(editorRef);
 
 onMounted(() => {
-  updateEditorStats(store.getMarkdown ?? '');
+  updateEditorStats();
 
   if (store.getMarkdown) {
     resetButtonRef.value?.querySelector('button')?.focus();
@@ -131,7 +117,7 @@ onBeforeUnmount(() => {
   store.flushDraft();
 });
 
-watch(() => store.getMarkdown, (markdown) => debouncedUpdateEditorStats(markdown ?? ''));
+watch(() => store.getMarkdown, () => debouncedUpdateEditorStats());
 
 const emit = defineEmits<{ scroll: [percentage: number]; }>();
 const props = defineProps<{ scrollPercentage: number; }>();
@@ -144,20 +130,20 @@ watch(() => props.scrollPercentage, syncScroll);
     <div class="flex justify-between items-center">
       <div class="flex items-baseline gap-1">
         <h3 class="sub-heading">Editor</h3>
-        <span class="text-sm text-neutral-500"
-              aria-live="polite">
-          ({{ editorStats.words }} words, {{ editorStats.characters }} characters)
-        </span>
-        <AppTooltip v-if="store.getIsDraftRestored"
-                    text="Draft restored"
-                    direction="bottom"
-                    class="self-center ml-1 mb-1">
-          <span class="inline-flex rounded-sm text-neutral-400 dark:text-neutral-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
-                tabindex="0"
-                role="img"
-                aria-label="Draft restored"
-                v-html="draftSavedIcon" />
-        </AppTooltip>
+        <div class="flex items-baseline gap-2 ml-1">
+          <span class="text-sm text-neutral-500"
+                aria-live="polite">{{ editorStatsLabel }}</span>
+          <AppTooltip v-if="store.getIsDraftRestored"
+                      text="Draft restored"
+                      direction="bottom"
+                      class="self-center">
+            <span class="inline-flex rounded-sm text-neutral-400 dark:text-neutral-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+                  tabindex="0"
+                  role="img"
+                  aria-label="Draft restored"
+                  v-html="draftSavedIcon" />
+          </AppTooltip>
+        </div>
       </div>
       <div class="flex gap-2">
         <IconButton icon="upload"
