@@ -4,7 +4,6 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import compression from 'vite-plugin-compression';
 import { VitePWA } from 'vite-plugin-pwa';
-import webfontDownload from 'vite-plugin-webfont-dl';
 
 export default defineConfig({
   plugins: [
@@ -14,7 +13,6 @@ export default defineConfig({
       filter: /\.(js|mjs|json|css|html)$/i,
       threshold: 1024
     }),
-    webfontDownload(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['markdown.png', 'icons/*.png', 'icons/*.jpg', 'og-image.png'],
