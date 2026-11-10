@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "run-p type-check \"build-only {@}\" --",
+    "build": "pnpm type-check && pnpm build-only",
     "preview": "vite preview",
     "test:unit": "vitest --coverage --run",
     "test:e2e": "playwright test",

@@ -1,6 +1,6 @@
 ## Commands
 - `pnpm dev` — Vite dev server on `localhost:5173`
-- `pnpm build` — runs `type-check` + `build-only` in parallel (uses `run-p`)
+- `pnpm build` — runs `type-check`, then `build-only`
 - `pnpm preview` — preview production build
 - `pnpm type-check` — `vue-tsc --build --force`
 - `pnpm lint` — `eslint src/ --fix`
