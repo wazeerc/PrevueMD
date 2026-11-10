@@ -36,7 +36,7 @@ Single-page PWA markdown editor. Not a monorepo (pnpm-workspace.yaml is single-p
 - Markdown parser: unified + remark-parse + remark-gfm + remark-rehype + rehype-stringify (no `rehype-raw` / dangerous HTML)
 - Markdown parse results LRU-cached (10 entries, 750k chars total limit)
 - Icons: inline Primer SVGs (`src/utils/icons.ts`), accessed via `IconLibrary(name, size, variant, state)`
-- Custom fonts: DM Sans (sans), DM Mono (mono), DM Serif (serif)
+- Custom fonts: DM Sans (sans), DM Mono (mono), DM Serif Text (serif) — self-hosted WOFF2 subsets (latin + latin-ext), only latin preloaded
 - `tailwindcss-motion` plugin for animations; `@tailwindcss/typography` for prose classes
 - Security: `allowDangerousHtml: false` in unified pipeline
 

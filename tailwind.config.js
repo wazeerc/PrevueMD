@@ -10,7 +10,7 @@ module.exports = {
     },
     fontFamily: {
       sans: ["DM Sans", "sans-serif"],
-      serif: ["DM Serif", "serif"],
+      serif: ["DM Serif Text", "serif"],
       mono: ["DM Mono", "monospace"],
     },
   },

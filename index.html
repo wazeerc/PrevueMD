@@ -52,20 +52,17 @@
       <link rel="canonical"
             href="https://prevuemd.com" />
 
+      <!-- Only the latin subsets used on first paint are preloaded. The latin-ext
+           subsets and the serif face download on demand. -->
       <link rel="preload"
-            href="/fonts/DMSans-Regular.ttf"
+            href="/fonts/DMSans-Regular-latin.woff2"
             as="font"
-            type="font/ttf"
+            type="font/woff2"
             crossorigin>
       <link rel="preload"
-            href="/fonts/DMMono-Regular.ttf"
+            href="/fonts/DMMono-Regular-latin.woff2"
             as="font"
-            type="font/ttf"
-            crossorigin>
-      <link rel="preload"
-            href="/fonts/DMSerif-Regular.ttf"
-            as="font"
-            type="font/ttf"
+            type="font/woff2"
             crossorigin>
 
       <title>PrevueMD - A real-time Markdown editor</title>
