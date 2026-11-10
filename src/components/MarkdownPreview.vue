@@ -6,6 +6,8 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import FontSwitcher from './FontSwitcher.vue';
 import IconButton from "./IconButton.vue";
 
+defineOptions({ inheritAttrs: false });
+
 const store = useStore();
 
 const previewRef = ref<HTMLDivElement | null>(null);
@@ -79,7 +81,8 @@ const handleAnchorClick = (e: MouseEvent) => {
 </script>
 
 <template>
-  <div class="flex flex-col h-full p-1">
+  <div v-bind="$attrs"
+       class="flex flex-col h-full p-1">
     <div class="flex justify-between items-center">
       <div class="flex items-center gap-2">
         <h3 class="sub-heading">Preview</h3>
