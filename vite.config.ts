@@ -15,8 +15,6 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['markdown.png', 'icons/*.png', 'icons/*.jpg', 'og-image.png'],
-      filename: 'manifest.json',
       manifest: {
         name: 'PrevueMD - A real-time Markdown editor',
         short_name: 'PrevueMD',
@@ -63,7 +61,11 @@ export default defineConfig({
         prefer_related_applications: false
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,ttf,woff,woff2}']
+        // Precache only the app shell. Manifest icons, splash screens and the
+        // social preview image are not needed to boot the app offline.
+        globPatterns: ['**/*.{js,css,html,ico,svg,png,woff2}'],
+        globIgnores: ['icons/**', 'pwa-assets/**', 'og-image.png'],
+        cleanupOutdatedCaches: true
       },
       devOptions: {
         enabled: true,
@@ -72,7 +74,7 @@ export default defineConfig({
       },
       injectRegister: 'auto',
       strategies: 'generateSW',
-      includeManifestIcons: true
+      includeManifestIcons: false
     })
   ],
   resolve: {
