@@ -5,7 +5,7 @@ export type IconState = 'default' | 'disabled';
 type SVGString = `<svg ${string}</svg>`;
 
 const ICON_SIZES: Record<string, number> = {
-  sm: 14,
+  sm: 12,
   md: 18,
   lg: 24
 } as const;

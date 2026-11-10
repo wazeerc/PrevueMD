@@ -62,6 +62,14 @@ describe("MarkdownEditor component", () => {
     });
   });
 
+  it("renders the draft restored indicator without putting it in the tab order", async () => {
+    store.$patch({ markdown: "# Restored draft", restoredDraft: "# Restored draft" });
+    await nextTick();
+
+    const indicator = wrapper.get('[role="img"][aria-label="Draft restored"]');
+    expect(indicator.attributes("tabindex")).toBeUndefined();
+  });
+
   it("should clear input when reset button is clicked", async () => {
     store.setMarkdown("# Test");
     await nextTick();
