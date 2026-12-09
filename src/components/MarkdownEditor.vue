@@ -62,7 +62,7 @@ const handleFileSelected = (event: Event): void => {
       return;
     }
 
-    store.setMarkdown(content);
+    store.setMarkdown(content, { persistDraft: true });
     store.handleParseMarkdown(content);
   };
   reader.onerror = () => toast.error('Failed to read the selected file.');

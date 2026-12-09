@@ -107,6 +107,46 @@ describe('Store', () => {
       expect(store.unloadWarning).not.toBeNull();
     });
 
+    it('should keep shared file edits out of the draft cache', () => {
+      store.setSharedFileEditing(true);
+      store.setMarkdown('shared file edit');
+      store.setMarkdown('shared file edit continued');
+
+      expect(scheduleSaveDraft).not.toHaveBeenCalled();
+      expect(clearDraft).not.toHaveBeenCalled();
+      expect(cancelDraftSave).toHaveBeenCalled();
+      expect(store.sharedFileEditing).toBe(true);
+    });
+
+    it('should preserve the existing draft when shared file content is cleared', () => {
+      store.setSharedFileEditing(true);
+      store.setMarkdown('shared file edit');
+      store.setMarkdown('');
+
+      expect(clearDraft).not.toHaveBeenCalled();
+    });
+
+    it('should resume persistence after leaving shared file editing', () => {
+      store.setSharedFileEditing(true);
+      store.setMarkdown('shared file edit');
+      store.clearMarkdown();
+
+      expect(store.sharedFileEditing).toBe(false);
+
+      store.setMarkdown('local edit');
+
+      expect(scheduleSaveDraft).toHaveBeenCalledWith('local edit', expect.any(Function));
+    });
+
+    it('should resume persistence when importing a file explicitly', () => {
+      store.setSharedFileEditing(true);
+      store.setMarkdown('shared file edit');
+      store.setMarkdown('imported file', { persistDraft: true });
+
+      expect(store.sharedFileEditing).toBe(false);
+      expect(scheduleSaveDraft).toHaveBeenCalledWith('imported file', expect.any(Function));
+    });
+
     it('should keep a warning while a draft write is pending', () => {
       const cleanup = vi.fn();
       let pendingSave: ((saved: boolean) => void) | undefined;

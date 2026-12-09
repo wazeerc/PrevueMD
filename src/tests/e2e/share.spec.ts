@@ -176,9 +176,17 @@ test('remote images stay blocked until the reader opts in', async ({ page, conte
   await expect(viewer.getByText('remote image was blocked')).toHaveCount(0);
 });
 
-test('continues in the editor without caching the shared file', async ({ page, browser }) => {
+test('continues in the editor without caching the shared file or overwriting the existing draft', async ({ page, browser }) => {
   const link = await createShareLink(page);
   const viewerContext = await browser.newContext();
+
+  await viewerContext.addInitScript(() => {
+    localStorage.setItem('prevue-md:draft', JSON.stringify({
+      markdown: '# Original draft',
+      savedAt: Date.now(),
+    }));
+  });
+
   const viewer = await viewerContext.newPage();
 
   try {
@@ -191,8 +199,13 @@ test('continues in the editor without caching the shared file', async ({ page, b
     await expect(viewer.locator('.prose-markdown').first()).toContainText('Shared roadmap');
     expect(viewer.url()).not.toContain('#/share/');
 
+    await viewer.locator('textarea').fill('# Edited shared file');
+    await viewer.waitForTimeout(1300);
+
     const cachedDraft = await viewer.evaluate(() => localStorage.getItem('prevue-md:draft'));
-    expect(cachedDraft).toBeNull();
+    expect(cachedDraft).not.toBeNull();
+    expect(JSON.parse(cachedDraft as string).markdown).toBe('# Original draft');
+    expect(cachedDraft).not.toContain('Edited shared file');
   } finally {
     await viewerContext.close();
   }

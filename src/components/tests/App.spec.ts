@@ -5,6 +5,7 @@ import { defineComponent, h, nextTick } from 'vue';
 
 const storeMock = vi.hoisted(() => ({
   setMarkdown: vi.fn(),
+  setSharedFileEditing: vi.fn(),
   handleParseMarkdown: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -95,6 +96,7 @@ describe('App', () => {
     wrapper.findComponent(SharedDocumentViewStub).vm.$emit('openInEditor', '# Loaded file');
     await nextTick();
 
+    expect(storeMock.setSharedFileEditing).toHaveBeenCalledWith(true);
     expect(storeMock.setMarkdown).toHaveBeenCalledWith('# Loaded file', { persistDraft: false });
     expect(storeMock.handleParseMarkdown).toHaveBeenCalledWith('# Loaded file');
     expect(window.location.hash).toBe('');

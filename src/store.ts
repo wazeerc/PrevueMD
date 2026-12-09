@@ -13,6 +13,7 @@ interface StoreState {
   isParsing: boolean;
   parseRequestId: number;
   lastParsedMarkdown: string | null;
+  sharedFileEditing: boolean;
 }
 
 export interface SetMarkdownOptions {
@@ -21,6 +22,7 @@ export interface SetMarkdownOptions {
 
 interface StoreActions {
   setMarkdown(markdownText: string, options?: SetMarkdownOptions): void;
+  setSharedFileEditing(sharedFileEditing: boolean): void;
   setMarkup(markupText: string): void;
   clearMarkdown(): void;
   initMarkdown(): void;
@@ -50,6 +52,7 @@ export const initialState: Readonly<StoreState> = {
   isParsing: false,
   parseRequestId: 0,
   lastParsedMarkdown: null,
+  sharedFileEditing: false,
 };
 
 const LARGE_MARKDOWN_LENGTH = 5000;
@@ -87,7 +90,11 @@ export const useStore = defineStore<
   state: () => ({ ...initialState }),
   actions: {
     setMarkdown(markdownText: string, options: SetMarkdownOptions = {}) {
-      const persistDraft = options.persistDraft ?? true;
+      if (options.persistDraft === true) {
+        this.sharedFileEditing = false;
+      }
+
+      const persistDraft = options.persistDraft ?? !this.sharedFileEditing;
       this.markdown = markdownText;
 
       if (markdownText !== this.restoredDraft) {
@@ -96,7 +103,7 @@ export const useStore = defineStore<
 
       if (markdownText.length === 0) {
         cancelDraftSave();
-        clearDraft();
+        if (persistDraft) clearDraft();
         this.unloadWarning?.();
         this.unloadWarning = null;
         return;
@@ -134,6 +141,9 @@ export const useStore = defineStore<
         this.unloadWarning = null;
       });
     },
+    setSharedFileEditing(sharedFileEditing: boolean) {
+      this.sharedFileEditing = sharedFileEditing;
+    },
     setMarkup(markupText: string) {
       this.markup = markupText;
     },
@@ -142,6 +152,7 @@ export const useStore = defineStore<
       this.markup = null;
       this.lastParsedMarkdown = null;
       this.restoredDraft = null;
+      this.sharedFileEditing = false;
       clearParsingLoaderTimeout();
       this.isParsing = false;
       this.parseRequestId += 1;

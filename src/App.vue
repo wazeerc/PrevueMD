@@ -13,6 +13,7 @@ function syncShareToken(): void {
 }
 
 function handleOpenInEditor(markdown: string): void {
+  store.setSharedFileEditing(true);
   store.setMarkdown(markdown, { persistDraft: false });
   void store.handleParseMarkdown(markdown);
   history.replaceState(null, "", window.location.pathname + window.location.search);

@@ -39,7 +39,7 @@ PrevueMD can turn the current file into a self-contained, encrypted share link. 
 - The expiry timestamp is inside the encrypted, authenticated payload. PrevueMD refuses to open a link after it expires.
 - An optional password derives the encryption key with PBKDF2-SHA-256, so link holders also need the password.
 - Shared files render through the same sanitized Markdown pipeline, with unsafe URLs removed and remote images blocked until the reader opts in.
-- Readers can copy the Markdown or continue editing the file without asking the sender for a file. Continuing in the editor does not write the shared file to the local draft cache; remote images in the file will load in the editor preview.
+- Readers can copy the Markdown or continue editing the file without asking the sender for a file. While a shared file is open in the editor, neither the import nor subsequent edits are written to the local draft cache, and any existing draft is left untouched. Remote images in the file load in the editor preview.
 
 Limitations of a database-free design:
 
@@ -48,6 +48,7 @@ Limitations of a database-free design:
 - Password-protected links can be attacked offline. The 8-character minimum is not a guarantee — use a strong, unique password.
 - Links cannot be revoked or edited after they are generated.
 - Long files produce long URLs; very long links may be truncated by some chat or email clients.
+- While a shared file is open in the editor, changes are kept in memory only: reloading discards them unless the reader starts a new file or resets the editor (the app warns before leaving).
 - Web Crypto requires a secure context (HTTPS or `localhost`).
 
 Because the entire file is contained in the link, treat share links like passwords.
