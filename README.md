@@ -21,12 +21,34 @@ I did not like the markdown editor on GitHub, so I decided to build my own.
 - ☁️ Import existing markdown files
 - 📋 Copy to clipboard functionality
 - 🖥️ Fullscreen preview with selectable font options
+- 🔐 Secure encrypted share links with expiry and optional passwords (no database)
 
 ## Usage
 
 1. Begin writing markdown in the editor.
 2. See the live preview as you type.
 3. Copy or download your code.
+4. Share an encrypted, expiring link — the note never leaves the browser.
+
+## Secure sharing (no database)
+
+PrevueMD can turn the current note into a self-contained, encrypted share link. Nothing is uploaded, and no database or backend is involved.
+
+- The note is compressed with `deflate-raw` and encrypted in the browser with AES-256-GCM.
+- Everything lives in the URL fragment (`#/share/…`). Browsers never send fragments to a server, so the content stays client-side.
+- The expiry timestamp is inside the encrypted, authenticated payload. PrevueMD refuses to open a link after it expires.
+- An optional password derives the encryption key with PBKDF2-SHA-256, so link holders also need the password.
+- Shared notes render through the same sanitized Markdown pipeline, with unsafe URLs removed and remote images blocked until the reader opts in.
+- Readers can copy the Markdown or continue editing the note without asking the sender for a file.
+
+Limitations of a database-free design:
+
+- Expiry is enforced by the app, not by a server. Someone who already saved the content keeps it.
+- Links cannot be revoked or edited after they are generated.
+- Long notes produce long URLs; very long links may be truncated by some chat or email clients.
+- Web Crypto requires a secure context (HTTPS or `localhost`).
+
+Because the entire note is contained in the link, treat share links like passwords.
 
 ## Local Development Setup
 

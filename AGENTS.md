@@ -9,15 +9,15 @@
 - `pnpm local:ci` — `vitest --run && playwright test && eslint src/ --fix && vue-tsc --build && vite build` (full local CI)
 
 ## Architecture
-Single-page PWA markdown editor. Not a monorepo (pnpm-workspace.yaml is single-package). No routing — one view with split editor/preview.
+Single-page PWA markdown editor. Not a monorepo (pnpm-workspace.yaml is single-package). No router — one editor view with split editor/preview, plus a hash-based read-only shared-note view.
 
 ### Entry & structure
 - Entry: `src/main.ts` — sets up Pinia, Vue Toastification (bottom-right, 2.5s), PWA service worker (auto-update), theme init, mobile warning toast, lazy markdown parser preload
-- Root: `src/App.vue` — renders `<PrevueMD />`
+- Root: `src/App.vue` — renders `<PrevueMD />`, or `<SharedDocumentView>` when the URL hash is a `#/share/<token>` link
 - Store: `src/store.ts` — Pinia store, typed with `StoreState/StoreActions/StoreGetters` interfaces
-- Components: `src/components/` — `PrevueMD.vue` (layout), `MarkdownEditor.vue`, `MarkdownPreview.vue`, `AppHeader.vue`, `AppFooter.vue`, `IconButton.vue`, `FontSwitcher.vue`
+- Components: `src/components/` — `PrevueMD.vue` (layout), `MarkdownEditor.vue`, `MarkdownPreview.vue`, `AppHeader.vue`, `AppFooter.vue`, `IconButton.vue`, `FontSwitcher.vue`, `ShareModal.vue` (encrypted link generation), `SharedDocumentView.vue` (read-only shared-note viewer)
 - Composables: `src/composables/` — `useScrollSync` (exported: `{ useScrollSync, ScrollSync }`)
-- Utils: `src/utils/` — `lib.ts` (cn, copyToClipboard, downloadMarkdownFile, debounce, warnBeforeUnload), `icons.ts` (inline Primer SVGs via `IconLibrary()`), `markdown-parser.ts`
+- Utils: `src/utils/` — `lib.ts` (cn, copyToClipboard, downloadMarkdownFile, createFocusTrap, debounce, warnBeforeUnload), `icons.ts` (inline Primer SVGs via `IconLibrary()`), `markdown-parser.ts`, `share.ts` (share token crypto, expiry, URL helpers), `share-sanitizer.ts` (sanitizes shared-note markup), `draft-storage.ts`, `stats.ts`
 - Styles: `src/styles/` — `main.css`, `tailwind.css`, `base.css`, `toast.css`
 
 ## Testing
@@ -38,7 +38,7 @@ Single-page PWA markdown editor. Not a monorepo (pnpm-workspace.yaml is single-p
 - Icons: inline Primer SVGs (`src/utils/icons.ts`), accessed via `IconLibrary(name, size, variant, state)`
 - Custom fonts: DM Sans (sans), DM Mono (mono), DM Serif Text (serif) — self-hosted WOFF2 subsets (latin + latin-ext), only latin preloaded
 - `tailwindcss-motion` plugin for animations; `@tailwindcss/typography` for prose classes
-- Security: `allowDangerousHtml: false` in unified pipeline
+- Security: `allowDangerousHtml: false` in unified pipeline; share links encrypt the payload with AES-256-GCM in the URL fragment (never sent to servers), authenticate the expiry, and render shared markup through a sanitizer that strips unsafe URLs/elements and blocks remote images by default
 
 ## Deploy
 - CI/CD (`.github/workflows/ci-cd.yml`): pushed to `main` → test → Docker build → push to `gcr.io/prevue-md/prevuemd` → deploy to GCP Cloud Run (`us-central1`)
