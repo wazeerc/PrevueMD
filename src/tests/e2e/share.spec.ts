@@ -130,6 +130,27 @@ test('damaged links show a helpful error instead of content', async ({ page, con
   await expect(viewer.getByRole('heading', { name: 'Shared roadmap' })).toHaveCount(0);
 });
 
+test('in-note anchor links stay inside the shared view', async ({ page, context }) => {
+  const markdown = [
+    '# Contents',
+    '',
+    '[Jump to goals](#goals)',
+    '',
+    '## Goals',
+    '',
+    'Goal body.',
+  ].join('\n');
+  const link = await createShareLink(page, { markdown });
+
+  const viewer = await context.newPage();
+  await viewer.goto(link);
+  await viewer.getByRole('link', { name: 'Jump to goals' }).click();
+
+  expect(viewer.url()).toContain('#/share/');
+  await expect(viewer.getByRole('button', { name: 'Open in editor' })).toBeVisible();
+  await expect(viewer.locator('textarea')).toHaveCount(0);
+});
+
 test('remote images stay blocked until the reader opts in', async ({ page, context }) => {
   const imageUrl = 'http://localhost:5173/og-image.png';
   const link = await createShareLink(page, {

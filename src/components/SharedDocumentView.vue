@@ -35,6 +35,7 @@ const passwordError = ref('');
 const showPassword = ref(false);
 const isUnlocking = ref(false);
 const passwordInputRef = ref<HTMLInputElement | null>(null);
+const articleRef = ref<HTMLElement | null>(null);
 const statusMessage = ref('');
 
 let parsedMarkup = '';
@@ -202,6 +203,20 @@ function handleOpenInEditor(): void {
 function loadRemoteImages(): void {
   allowRemoteImages.value = true;
   applySanitizedMarkup();
+}
+
+function handleAnchorClick(event: MouseEvent): void {
+  const anchor = (event.target as HTMLElement).closest('a[href^="#"]');
+  if (!anchor) return;
+
+  const id = anchor.getAttribute('href')?.slice(1);
+  if (!id) return;
+
+  const target = articleRef.value?.querySelector(`[id="${id}"]`);
+  if (!target) return;
+
+  event.preventDefault();
+  target.scrollIntoView({ behavior: 'instant', block: 'start' });
 }
 
 function applyShareMeta(): void {
@@ -451,8 +466,10 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <article class="rounded-lg border-2 border-neutral-400/20 bg-neutral-50 p-4 shadow-md
-                      dark:border-neutral-500/10 dark:bg-neutral-900 sm:p-8">
+      <article ref="articleRef"
+               class="rounded-lg border-2 border-neutral-400/20 bg-neutral-50 p-4 shadow-md
+                      dark:border-neutral-500/10 dark:bg-neutral-900 sm:p-8"
+               @click="handleAnchorClick">
         <div v-if="hasContent"
              class="prose-markdown w-full break-words"
              v-html="markup" />

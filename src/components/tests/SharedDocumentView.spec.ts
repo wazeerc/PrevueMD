@@ -172,6 +172,29 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     expect(wrapper.text()).not.toContain('remote image was blocked');
   });
 
+  it('scrolls to in-note anchors and prevents default navigation', async () => {
+    const markdown = '# Contents\n\n[Jump to target](#target)\n\n## Target\n\nBody.';
+    const { token } = await createShareToken({ markdown });
+    wrapper = await mountView(token);
+
+    await waitForCondition(() => wrapper!.find('article').exists());
+
+    const scrollIntoView = vi.fn();
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    try {
+      const anchor = wrapper.find('article a[href="#target"]');
+      const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true });
+      anchor.element.dispatchEvent(clickEvent);
+
+      expect(clickEvent.defaultPrevented).toBe(true);
+      expect(scrollIntoView).toHaveBeenCalled();
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
+
   it('copies the markdown and opens it in the editor', async () => {
     const markdown = '# Copy me\n\nSome content.';
     const { token } = await createShareToken({ markdown });
