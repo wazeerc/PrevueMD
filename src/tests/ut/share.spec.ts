@@ -12,7 +12,7 @@ import {
   shareExpiryToTimestamp,
   SHARE_EXPIRY_OPTIONS,
 } from '@/utils/share';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -29,6 +29,21 @@ function tamperWithToken(token: string): string {
   ));
   const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
   bytes[bytes.length - 1] ^= 0xff;
+  return toBase64Url(bytes);
+}
+
+function craftEnvelope(overrides: { version?: number; flags?: number; iterations?: number }): string {
+  const bytes = new Uint8Array(64);
+  const version = overrides.version ?? 1;
+  const flags = overrides.flags ?? 0;
+  const iterations = overrides.iterations ?? 0;
+
+  bytes[0] = version;
+  bytes[1] = flags;
+  bytes[2] = (iterations >>> 24) & 0xff;
+  bytes[3] = (iterations >>> 16) & 0xff;
+  bytes[4] = (iterations >>> 8) & 0xff;
+  bytes[5] = iterations & 0xff;
   return toBase64Url(bytes);
 }
 
@@ -90,6 +105,12 @@ describe('formatShareExpiry', () => {
     expect(formatShareExpiry(now + 5 * 60_000, now)).toBe('Expires in 5 minutes');
     expect(formatShareExpiry(now + 2 * 60 * 60_000, now)).toBe('Expires in 2 hours');
     expect(formatShareExpiry(now + 3 * DAY, now)).toBe('Expires in 3 days');
+  });
+
+  it('uses singular units for one minute, hour, or day remaining', () => {
+    expect(formatShareExpiry(now + 60_000, now)).toBe('Expires in 1 minute');
+    expect(formatShareExpiry(now + 60 * 60_000, now)).toBe('Expires in 1 hour');
+    expect(formatShareExpiry(now + DAY, now)).toBe('Expires in 1 day');
   });
 });
 
@@ -196,6 +217,46 @@ describe('share tokens', () => {
     await expect(createShareToken({ markdown: 'x'.repeat(200_001) }))
       .rejects.toMatchObject({ code: 'too-large' });
   });
+
+  it('rejects envelopes with unknown flags', async () => {
+    await expect(openShareToken(craftEnvelope({ flags: 0b100 })))
+      .rejects.toMatchObject({ code: 'malformed' });
+  });
+
+  it('rejects envelopes with invalid password iteration counts', async () => {
+    await expect(openShareToken(craftEnvelope({ flags: 0b1, iterations: 0 })))
+      .rejects.toMatchObject({ code: 'malformed' });
+    await expect(openShareToken(craftEnvelope({ flags: 0, iterations: 600_000 })))
+      .rejects.toMatchObject({ code: 'malformed' });
+  });
+
+  it('rejects oversized tokens', async () => {
+    await expect(openShareToken('A'.repeat(500_001))).rejects.toMatchObject({ code: 'malformed' });
+  });
+
+  it('reports when Web Crypto is unavailable', async () => {
+    vi.stubGlobal('crypto', undefined);
+    try {
+      await expect(createShareToken({ markdown: '# No crypto' }))
+        .rejects.toMatchObject({ code: 'crypto-unavailable' });
+      await expect(openShareToken('not-a-real-token')).rejects.toMatchObject({ code: 'malformed' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reports when the browser cannot decompress compressed links', async () => {
+    const repetitive = `# Notes\n\n${'The same line over and over again. '.repeat(2000)}`;
+    const { token } = await createShareToken({ markdown: repetitive });
+    expect(inspectShareToken(token).compressed).toBe(true);
+
+    vi.stubGlobal('DecompressionStream', undefined);
+    try {
+      await expect(openShareToken(token)).rejects.toMatchObject({ code: 'unsupported-browser' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('share URLs', () => {
@@ -206,6 +267,13 @@ describe('share URLs', () => {
     expect(url).toBe('https://prevuemd.example/editor#/share/abcDEF_-123');
     expect(parseShareHash(new URL(url).hash)).toBe(token);
     expect(isShareHash(new URL(url).hash)).toBe(true);
+  });
+
+  it('builds a URL on the current location by default', () => {
+    const url = buildShareUrl('default-token');
+
+    expect(url.startsWith(window.location.origin)).toBe(true);
+    expect(url).toContain('#/share/default-token');
   });
 
   it('ignores non-share hashes', () => {

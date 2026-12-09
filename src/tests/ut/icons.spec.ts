@@ -37,4 +37,14 @@ describe('IconLibrary', () => {
     expect(result).toContain(defaultWidthStr);
     expect(result).toContain(defaultHeightStr);
   });
+
+  it('should convert stroke colors to currentColor for stroke-based icons', () => {
+    const clock = IconLibrary('clock', 'md', 'secondary', 'default');
+    const share = IconLibrary('share', 'md', 'secondary', 'default');
+
+    expect(clock).toContain('stroke="currentColor"');
+    expect(clock).not.toContain('stroke="#000000"');
+    expect(share).toContain('stroke="currentColor"');
+    expect(share).toContain('fill="currentColor"');
+  });
 });

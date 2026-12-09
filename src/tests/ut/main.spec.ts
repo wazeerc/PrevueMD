@@ -18,6 +18,7 @@ describe('Main application setup', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
+    history.replaceState(null, '', '/');
 
     app = {
       use: vi.fn().mockReturnThis(),
@@ -62,5 +63,23 @@ describe('Main application setup', () => {
     await import('@/main');
 
     expect(app.mount).toHaveBeenCalledWith('#app');
+  });
+
+  it('should keep share link hashes in the address bar', async () => {
+    history.replaceState(null, '', '/#/share/token-123');
+    const replaceStateSpy = vi.spyOn(history, 'replaceState');
+
+    await import('@/main');
+
+    expect(replaceStateSpy).not.toHaveBeenCalled();
+  });
+
+  it('should strip non-share hashes from the address bar', async () => {
+    history.replaceState(null, '', '/#section');
+    const replaceStateSpy = vi.spyOn(history, 'replaceState');
+
+    await import('@/main');
+
+    expect(replaceStateSpy).toHaveBeenCalledWith(null, '', '/');
   });
 });

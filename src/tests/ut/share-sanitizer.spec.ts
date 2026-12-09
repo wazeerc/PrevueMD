@@ -25,6 +25,26 @@ describe('sanitizeSharedMarkup', () => {
     expect(result.markup).not.toContain('target="_blank"');
   });
 
+  it('allows mail, telephone, and relative links without a new tab', () => {
+    const result = sanitizeSharedMarkup([
+      '<p><a href="mailto:hello@example.com">Mail</a></p>',
+      '<p><a href="tel:+123456789">Call</a></p>',
+      '<p><a href="/docs/guide">Docs</a></p>',
+    ].join(''));
+
+    expect(result.markup).toContain('href="mailto:hello@example.com"');
+    expect(result.markup).toContain('href="tel:+123456789"');
+    expect(result.markup).toContain('href="/docs/guide"');
+    expect(result.markup).not.toContain('target="_blank"');
+  });
+
+  it('opens protocol-relative external links safely in a new tab', () => {
+    const result = sanitizeSharedMarkup('<p><a href="//example.com/page">External</a></p>');
+
+    expect(result.markup).toContain('target="_blank"');
+    expect(result.markup).toContain('rel="noopener noreferrer nofollow"');
+  });
+
   it('removes dangerous elements', () => {
     const markup = [
       '<script>alert(1)</script>',

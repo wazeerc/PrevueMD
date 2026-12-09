@@ -118,6 +118,28 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     expect(wrapper.text()).toContain('Protected note');
   });
 
+  it('asks for a password when the submitted password is empty', async () => {
+    const { token } = await createShareToken({ markdown: '# Protected note', password: 'correct password' });
+    wrapper = await mountView(token);
+
+    await waitForCondition(() => wrapper!.text().includes('Password required'));
+
+    await wrapper.find('form').trigger('submit');
+
+    expect(wrapper.text()).toContain('Enter the password to unlock this note.');
+    expect(wrapper.find('article').exists()).toBe(false);
+  });
+
+  it('labels links that never expire', async () => {
+    const { token } = await createShareToken({ markdown: '# Forever note', expiresAt: null });
+    wrapper = await mountView(token);
+
+    await waitForCondition(() => wrapper!.find('article').exists());
+
+    expect(wrapper.text()).toContain('No expiry');
+    expect(wrapper.text()).toContain('Forever note');
+  });
+
   it('shows an error for a damaged link', async () => {
     const { token } = await createShareToken({ markdown: '# Tampered' });
     wrapper = await mountView(tamperWithToken(token));
@@ -160,7 +182,10 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     const copyButton = wrapper.findAll('button')
       .find((button) => button.text().includes('Copy markdown'));
     await copyButton!.trigger('click');
+    await flushPromises();
+
     expect(copyToClipboard).toHaveBeenCalledWith(markdown);
+    expect(wrapper.text()).toContain('Markdown copied to clipboard.');
 
     const editorButton = wrapper.findAll('button')
       .find((button) => button.text().includes('Open in editor'));
