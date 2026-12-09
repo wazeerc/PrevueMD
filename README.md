@@ -39,7 +39,7 @@ PrevueMD can turn the current note into a self-contained, encrypted share link. 
 - The expiry timestamp is inside the encrypted, authenticated payload. PrevueMD refuses to open a link after it expires.
 - An optional password derives the encryption key with PBKDF2-SHA-256, so link holders also need the password.
 - Shared notes render through the same sanitized Markdown pipeline, with unsafe URLs removed and remote images blocked until the reader opts in.
-- Readers can copy the Markdown or continue editing the note without asking the sender for a file. Continuing in the editor is confirmed first, does not write the shared note to the local draft cache, and warns that remote images will load in the editor preview.
+- Readers can copy the Markdown or continue editing the note without asking the sender for a file. Continuing in the editor does not write the shared note to the local draft cache; remote images in the note will load in the editor preview.
 
 Limitations of a database-free design:
 

@@ -185,15 +185,8 @@ test('continues in the editor without caching the shared note', async ({ page, b
     await viewer.goto(link);
     await expect(viewer.getByRole('heading', { name: 'Shared roadmap' })).toBeVisible();
 
-    let dialogMessage = '';
-    viewer.once('dialog', async (dialog) => {
-      dialogMessage = dialog.message();
-      await dialog.accept();
-    });
-
     await viewer.getByRole('button', { name: 'Open in editor' }).click();
 
-    await expect.poll(() => dialogMessage).toContain('not added to the local draft cache');
     await expect(viewer.locator('textarea')).toHaveValue(DEFAULT_MARKDOWN);
     await expect(viewer.locator('.prose-markdown').first()).toContainText('Shared roadmap');
     expect(viewer.url()).not.toContain('#/share/');
