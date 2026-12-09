@@ -13,7 +13,17 @@ function syncShareToken(): void {
 }
 
 function handleOpenInEditor(markdown: string): void {
-  store.setMarkdown(markdown);
+  const replacesCurrentNote = (store.getMarkdown ?? '').trim().length > 0;
+  const confirmation = [
+    'Continue in the editor?',
+    '',
+    'The shared note is not added to the local draft cache, and remote images in it will load in the editor preview.',
+    replacesCurrentNote ? 'This will replace the note currently in your editor.' : '',
+  ].filter(Boolean).join('\n');
+
+  if (!window.confirm(confirmation)) return;
+
+  store.setMarkdown(markdown, { persistDraft: false });
   void store.handleParseMarkdown(markdown);
   history.replaceState(null, "", window.location.pathname + window.location.search);
   shareToken.value = null;

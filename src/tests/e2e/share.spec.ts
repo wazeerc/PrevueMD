@@ -135,6 +135,7 @@ test('in-note anchor links stay inside the shared view', async ({ page, context 
     '# Contents',
     '',
     '[Jump to goals](#goals)',
+    '[Broken anchor](#missing)',
     '',
     '## Goals',
     '',
@@ -145,6 +146,11 @@ test('in-note anchor links stay inside the shared view', async ({ page, context 
   const viewer = await context.newPage();
   await viewer.goto(link);
   await viewer.getByRole('link', { name: 'Jump to goals' }).click();
+
+  expect(viewer.url()).toContain('#/share/');
+  await expect(viewer.getByRole('button', { name: 'Open in editor' })).toBeVisible();
+
+  await viewer.getByRole('link', { name: 'Broken anchor' }).click();
 
   expect(viewer.url()).toContain('#/share/');
   await expect(viewer.getByRole('button', { name: 'Open in editor' })).toBeVisible();
@@ -169,16 +175,31 @@ test('remote images stay blocked until the reader opts in', async ({ page, conte
   await expect(viewer.getByText('remote image was blocked')).toHaveCount(0);
 });
 
-test('can copy the markdown or continue in the editor', async ({ page, context }) => {
+test('continues in the editor without caching the shared note', async ({ page, browser }) => {
   const link = await createShareLink(page);
+  const viewerContext = await browser.newContext();
+  const viewer = await viewerContext.newPage();
 
-  const viewer = await context.newPage();
-  await viewer.goto(link);
-  await expect(viewer.getByRole('heading', { name: 'Shared roadmap' })).toBeVisible();
+  try {
+    await viewer.goto(link);
+    await expect(viewer.getByRole('heading', { name: 'Shared roadmap' })).toBeVisible();
 
-  await viewer.getByRole('button', { name: 'Open in editor' }).click();
+    let dialogMessage = '';
+    viewer.once('dialog', async (dialog) => {
+      dialogMessage = dialog.message();
+      await dialog.accept();
+    });
 
-  await expect(viewer.locator('textarea')).toHaveValue(DEFAULT_MARKDOWN);
-  await expect(viewer.locator('.prose-markdown').first()).toContainText('Shared roadmap');
-  expect(viewer.url()).not.toContain('#/share/');
+    await viewer.getByRole('button', { name: 'Open in editor' }).click();
+
+    await expect.poll(() => dialogMessage).toContain('not added to the local draft cache');
+    await expect(viewer.locator('textarea')).toHaveValue(DEFAULT_MARKDOWN);
+    await expect(viewer.locator('.prose-markdown').first()).toContainText('Shared roadmap');
+    expect(viewer.url()).not.toContain('#/share/');
+
+    const cachedDraft = await viewer.evaluate(() => localStorage.getItem('prevue-md:draft'));
+    expect(cachedDraft).toBeNull();
+  } finally {
+    await viewerContext.close();
+  }
 });

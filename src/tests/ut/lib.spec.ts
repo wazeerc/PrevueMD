@@ -46,9 +46,11 @@ describe('copyToClipboard function', () => {
       writable: true
     });
 
-    await copyToClipboard('Test');
+    const copied = await copyToClipboard('Test');
+
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Test');
     expect(mockToast.success).toHaveBeenCalledWith('Copied to clipboard!');
+    expect(copied).toBe(true);
   });
 
   it('should show error toast when copying fails', async () => {
@@ -57,8 +59,10 @@ describe('copyToClipboard function', () => {
       writable: true
     });
 
-    await copyToClipboard('Test');
+    const copied = await copyToClipboard('Test');
+
     expect(mockToast.error).toHaveBeenCalledWith('Failed to copy to clipboard: Error: Clipboard error');
+    expect(copied).toBe(false);
   });
 });
 
@@ -212,6 +216,30 @@ describe('createFocusTrap', () => {
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     expect(document.activeElement).toBe(buttons[0]);
+
+    trap.deactivate();
+    removeContainer(container);
+  });
+
+  it('should include summary elements when trapping focus', () => {
+    const container = document.createElement('div');
+    const button = document.createElement('button');
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+
+    details.append(summary);
+    container.append(button, details);
+    document.body.appendChild(container);
+
+    const trap = createFocusTrap(container);
+    trap.activate();
+    summary.focus();
+
+    const preventDefault = vi.fn();
+    document.dispatchEvent(Object.assign(new KeyboardEvent('keydown', { key: 'Tab' }), { preventDefault }));
+
+    expect(preventDefault).toHaveBeenCalled();
+    expect(document.activeElement).toBe(button);
 
     trap.deactivate();
     removeContainer(container);

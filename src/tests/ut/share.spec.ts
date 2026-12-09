@@ -32,6 +32,16 @@ function tamperWithToken(token: string): string {
   return toBase64Url(bytes);
 }
 
+function flipEnvelopeFlag(token: string, flag: number): string {
+  const binary = atob(token.replaceAll('-', '+').replaceAll('_', '/').padEnd(
+    token.length + (4 - (token.length % 4)) % 4,
+    '='
+  ));
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  bytes[1] ^= flag;
+  return toBase64Url(bytes);
+}
+
 function craftEnvelope(overrides: { version?: number; flags?: number; iterations?: number }): string {
   const bytes = new Uint8Array(64);
   const version = overrides.version ?? 1;
@@ -194,6 +204,15 @@ describe('share tokens', () => {
     const { token } = await createShareToken({ markdown });
 
     await expect(openShareToken(tamperWithToken(token))).rejects.toMatchObject({ code: 'corrupt' });
+  });
+
+  it('authenticates the envelope flags with the ciphertext', async () => {
+    const repetitive = `# Notes\n\n${'Repeated content for compression. '.repeat(1000)}`;
+    const { token } = await createShareToken({ markdown: repetitive });
+    expect(inspectShareToken(token).compressed).toBe(true);
+
+    await expect(openShareToken(flipEnvelopeFlag(token, 0b10)))
+      .rejects.toMatchObject({ code: 'corrupt' });
   });
 
   it('rejects malformed tokens', async () => {

@@ -147,8 +147,8 @@ async function handleCopy(): Promise<void> {
   if (link.value === null || isStale.value) await generateLink();
   if (link.value === null) return;
 
-  await copyToClipboard(link.value);
-  if (disposed) return;
+  const copySucceeded = await copyToClipboard(link.value);
+  if (disposed || !copySucceeded) return;
 
   copied.value = true;
   statusMessage.value = 'Share link copied to clipboard.';
@@ -355,7 +355,7 @@ onBeforeUnmount(() => {
               Share link
             </label>
             <span v-if="isStale"
-                  class="text-xs font-medium text-amber-600 dark:text-amber-400">
+                  class="text-xs font-medium text-amber-700 dark:text-amber-300">
               Options changed — update the link
             </span>
           </div>
@@ -364,7 +364,9 @@ onBeforeUnmount(() => {
             <input id="share-link"
                    :value="link"
                    readonly
-                   aria-describedby="share-link-summary share-link-warning"
+                   :aria-describedby="linkLengthWarning
+                     ? 'share-link-summary share-link-warning'
+                     : 'share-link-summary'"
                    class="w-full flex-1 rounded-md border border-neutral-300 bg-white px-2.5 py-2
                           font-mono text-xs text-neutral-700
                           dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
@@ -397,7 +399,7 @@ onBeforeUnmount(() => {
           <p v-if="linkLengthWarning"
              id="share-link-warning"
              role="status"
-             class="text-xs font-medium text-amber-600 dark:text-amber-400">
+             class="text-xs font-medium text-amber-700 dark:text-amber-300">
             {{ linkLengthWarning }}
           </p>
         </div>

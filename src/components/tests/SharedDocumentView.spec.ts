@@ -52,7 +52,7 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
   let wrapper: VueWrapper | null = null;
 
   beforeEach(() => {
-    vi.mocked(copyToClipboard).mockResolvedValue();
+    vi.mocked(copyToClipboard).mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -172,8 +172,19 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     expect(wrapper.text()).not.toContain('remote image was blocked');
   });
 
-  it('scrolls to in-note anchors and prevents default navigation', async () => {
-    const markdown = '# Contents\n\n[Jump to target](#target)\n\n## Target\n\nBody.';
+  it('keeps in-note anchors inside the view and prevents default navigation', async () => {
+    const markdown = [
+      '# Contents',
+      '',
+      '[Jump to target](#target)',
+      '[Missing target](#missing)',
+      '[Empty target](#)',
+      '[Hash route](#/share/other)',
+      '',
+      '## Target',
+      '',
+      'Body.',
+    ].join('\n');
     const { token } = await createShareToken({ markdown });
     wrapper = await mountView(token);
 
@@ -183,13 +194,22 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     const originalScrollIntoView = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = scrollIntoView;
 
-    try {
-      const anchor = wrapper.find('article a[href="#target"]');
+    const clickAnchor = (selector: string): MouseEvent => {
+      const anchor = wrapper!.find(`article a[href="${selector}"]`);
       const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true });
       anchor.element.dispatchEvent(clickEvent);
+      return clickEvent;
+    };
 
-      expect(clickEvent.defaultPrevented).toBe(true);
-      expect(scrollIntoView).toHaveBeenCalled();
+    try {
+      const targetClick = clickAnchor('#target');
+      expect(targetClick.defaultPrevented).toBe(true);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+      expect(clickAnchor('#missing').defaultPrevented).toBe(true);
+      expect(clickAnchor('#').defaultPrevented).toBe(true);
+      expect(clickAnchor('#/share/other').defaultPrevented).toBe(true);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
     } finally {
       Element.prototype.scrollIntoView = originalScrollIntoView;
     }
@@ -215,5 +235,20 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     await editorButton!.trigger('click');
 
     expect(wrapper.emitted('openInEditor')).toEqual([[markdown]]);
+  });
+
+  it('does not announce a copy when the clipboard write fails', async () => {
+    const { token } = await createShareToken({ markdown: '# Copy failure' });
+    wrapper = await mountView(token);
+    await waitForCondition(() => wrapper!.find('article').exists());
+
+    vi.mocked(copyToClipboard).mockResolvedValueOnce(false);
+
+    const copyButton = wrapper.findAll('button')
+      .find((button) => button.text().includes('Copy markdown'));
+    await copyButton!.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain('Markdown copied to clipboard.');
   });
 });

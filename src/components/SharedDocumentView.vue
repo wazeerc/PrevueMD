@@ -185,8 +185,8 @@ function handlePasswordSubmit(): void {
 async function handleCopyMarkdown(): Promise<void> {
   if (!payload.value) return;
 
-  await copyToClipboard(payload.value.markdown);
-  if (disposed) return;
+  const copySucceeded = await copyToClipboard(payload.value.markdown);
+  if (disposed || !copySucceeded) return;
 
   statusMessage.value = 'Markdown copied to clipboard.';
   if (statusTimeout !== null) clearTimeout(statusTimeout);
@@ -209,14 +209,14 @@ function handleAnchorClick(event: MouseEvent): void {
   const anchor = (event.target as HTMLElement).closest('a[href^="#"]');
   if (!anchor) return;
 
+  event.preventDefault();
+
   const id = anchor.getAttribute('href')?.slice(1);
   if (!id) return;
 
-  const target = articleRef.value?.querySelector(`[id="${id}"]`);
-  if (!target) return;
-
-  event.preventDefault();
-  target.scrollIntoView({ behavior: 'instant', block: 'start' });
+  const target = Array.from(articleRef.value?.querySelectorAll<HTMLElement>('[id]') ?? [])
+    .find((element) => element.id === id);
+  target?.scrollIntoView({ behavior: 'instant', block: 'start' });
 }
 
 function applyShareMeta(): void {

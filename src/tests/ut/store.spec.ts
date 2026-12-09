@@ -96,6 +96,17 @@ describe('Store', () => {
       expect(store.unloadWarning).toBeNull();
     });
 
+    it('should keep markdown in memory without persisting a draft when requested', () => {
+      store.setMarkdown('shared note content', { persistDraft: false });
+
+      expect(store.markdown).toBe('shared note content');
+      expect(cancelDraftSave).toHaveBeenCalled();
+      expect(scheduleSaveDraft).not.toHaveBeenCalled();
+      expect(clearDraft).not.toHaveBeenCalled();
+      expect(warnBeforeUnload).toHaveBeenCalledTimes(1);
+      expect(store.unloadWarning).not.toBeNull();
+    });
+
     it('should keep a warning while a draft write is pending', () => {
       const cleanup = vi.fn();
       let pendingSave: ((saved: boolean) => void) | undefined;

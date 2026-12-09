@@ -6,6 +6,7 @@ import { defineComponent, h, nextTick } from 'vue';
 const storeMock = vi.hoisted(() => ({
   setMarkdown: vi.fn(),
   handleParseMarkdown: vi.fn().mockResolvedValue(undefined),
+  getMarkdown: '',
 }));
 
 vi.mock('@/store', () => ({
@@ -49,6 +50,8 @@ describe('App', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    storeMock.getMarkdown = '';
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     navigate();
   });
 
@@ -95,10 +98,28 @@ describe('App', () => {
     wrapper.findComponent(SharedDocumentViewStub).vm.$emit('openInEditor', '# Loaded note');
     await nextTick();
 
-    expect(storeMock.setMarkdown).toHaveBeenCalledWith('# Loaded note');
+    expect(window.confirm).toHaveBeenCalled();
+    expect(storeMock.setMarkdown).toHaveBeenCalledWith('# Loaded note', { persistDraft: false });
     expect(storeMock.handleParseMarkdown).toHaveBeenCalledWith('# Loaded note');
     expect(window.location.hash).toBe('');
     expect(wrapper.find('[data-test="editor-view"]').exists()).toBe(true);
     expect(wrapper.find('[data-test="shared-view"]').exists()).toBe(false);
+  });
+
+  it('keeps the shared note open when the reader cancels the editor confirmation', async () => {
+    navigate('#/share/token-123');
+    wrapper = mountApp();
+    storeMock.getMarkdown = '# Existing note';
+    vi.mocked(window.confirm).mockReturnValue(false);
+
+    wrapper.findComponent(SharedDocumentViewStub).vm.$emit('openInEditor', '# Loaded note');
+    await nextTick();
+
+    expect(window.confirm).toHaveBeenCalledWith(
+      expect.stringContaining('This will replace the note currently in your editor.')
+    );
+    expect(storeMock.setMarkdown).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#/share/token-123');
+    expect(wrapper.find('[data-test="shared-view"]').exists()).toBe(true);
   });
 });

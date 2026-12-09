@@ -42,7 +42,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
   let wrapper: VueWrapper | null = null;
 
   beforeEach(() => {
-    vi.mocked(copyToClipboard).mockResolvedValue();
+    vi.mocked(copyToClipboard).mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -62,6 +62,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     const input = await waitForGeneratedLink();
     expect(input.value).toMatch(/^http.+#\/share\/[A-Za-z0-9_-]+$/);
     expect(document.body.textContent).toContain('characters');
+    expect(input.getAttribute('aria-describedby')).toBe('share-link-summary');
   });
 
   it('focuses the close button and closes with Escape', async () => {

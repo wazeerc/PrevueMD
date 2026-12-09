@@ -15,8 +15,12 @@ interface StoreState {
   lastParsedMarkdown: string | null;
 }
 
+export interface SetMarkdownOptions {
+  persistDraft?: boolean;
+}
+
 interface StoreActions {
-  setMarkdown(markdownText: string): void;
+  setMarkdown(markdownText: string, options?: SetMarkdownOptions): void;
   setMarkup(markupText: string): void;
   clearMarkdown(): void;
   initMarkdown(): void;
@@ -82,7 +86,8 @@ export const useStore = defineStore<
 >('useStore', {
   state: () => ({ ...initialState }),
   actions: {
-    setMarkdown(markdownText: string) {
+    setMarkdown(markdownText: string, options: SetMarkdownOptions = {}) {
+      const persistDraft = options.persistDraft ?? true;
       this.markdown = markdownText;
 
       if (markdownText !== this.restoredDraft) {
@@ -94,6 +99,16 @@ export const useStore = defineStore<
         clearDraft();
         this.unloadWarning?.();
         this.unloadWarning = null;
+        return;
+      }
+
+      if (!persistDraft) {
+        cancelDraftSave();
+
+        if (this.unloadWarning === null) {
+          this.unloadWarning = warnBeforeUnload();
+        }
+
         return;
       }
 

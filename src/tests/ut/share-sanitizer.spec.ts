@@ -123,4 +123,12 @@ describe('sanitizeSharedMarkup', () => {
 
     expect(result.markup).not.toContain('data:text/html');
   });
+
+  it('removes SVG data URLs from images', () => {
+    const result = sanitizeSharedMarkup(
+      '<img src="data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+PC9zdmc+" alt="svg">'
+    );
+
+    expect(result.markup).not.toContain('data:image/svg+xml');
+  });
 });
