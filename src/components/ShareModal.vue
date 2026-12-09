@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
             </h2>
             <p id="share-modal-description"
                class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-              Create an encrypted link. Your note is stored inside the link itself — never on a server.
+              Encrypted with AES-256-GCM, expiry time enforced, never stored on a server.
             </p>
           </div>
           <IconButton @click="handleClose"
@@ -423,33 +423,6 @@ onBeforeUnmount(() => {
 
         <span role="status"
               class="sr-only">{{ statusMessage }}</span>
-
-        <details class="mt-5 rounded-md border border-neutral-300/80 p-3 dark:border-neutral-600/60">
-          <summary class="cursor-pointer font-sans text-sm font-medium text-neutral-700 dark:text-neutral-300">
-            How this link stays secure
-          </summary>
-          <ul class="mt-2 list-disc space-y-1.5 pl-5 text-xs text-neutral-500 dark:text-neutral-400">
-            <li>
-              The note is encrypted with AES-256-GCM in your browser. The key travels in the link
-              fragment, which browsers never send to a server.
-            </li>
-            <li>
-              The expiry time is part of the encrypted, authenticated payload, so the app refuses
-              expired links.
-            </li>
-            <li>
-              There is no database to revoke a link. Expiry only stops this app from opening it —
-              anyone who already saved the content keeps it. Treat share links like secrets.
-            </li>
-            <li v-if="passwordEnabled">
-              Your password derives the encryption key locally and is never transmitted or stored.
-              It cannot be recovered.
-            </li>
-            <li>
-              Remote images in the note stay blocked for readers until they choose to load them.
-            </li>
-          </ul>
-        </details>
       </div>
     </div>
   </Teleport>

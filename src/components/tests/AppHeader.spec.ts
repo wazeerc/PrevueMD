@@ -66,7 +66,8 @@ describe('AppHeader component', () => {
 
     const shareButton = buttons[1];
     expect(shareButton.classes()).not.toContain('bg-neutral-700');
-    expect(shareButton.classes()).toContain('hover:bg-neutral-200');
+    expect(shareButton.classes()).not.toContain('hover:bg-neutral-200');
+    expect(shareButton.classes()).toContain('text-neutral-800');
   });
 
   it('should display sun icon when theme is dark', () => {

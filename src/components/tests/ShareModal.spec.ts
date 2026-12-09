@@ -64,6 +64,14 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(dialog?.getAttribute('aria-modal')).toBe('true');
     expect(dialog?.getAttribute('aria-labelledby')).toBe('share-modal-title');
 
+    const description = document.getElementById('share-modal-description')?.textContent?.trim() ?? '';
+    const descriptionWords = description.split(/\s+/).filter(Boolean).length;
+    expect(descriptionWords).toBeGreaterThanOrEqual(10);
+    expect(descriptionWords).toBeLessThanOrEqual(12);
+    expect(description).toContain('AES-256-GCM');
+    expect(description).toContain('expiry time');
+    expect(document.body.textContent).not.toContain('How this link stays secure');
+
     const input = await waitForGeneratedLink();
     expect(input.value).toMatch(/^http.+#\/share\/[A-Za-z0-9_-]+$/);
     expect(document.body.textContent).toContain('characters');
