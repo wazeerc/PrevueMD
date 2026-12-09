@@ -323,6 +323,33 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     }, { timeout: 10000 });
   });
 
+  it('disables Copy when only the confirmation changes on a protected link', async () => {
+    wrapper = mountModal();
+    await waitForGeneratedLink();
+
+    const passwordCheckbox = document.body.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    passwordCheckbox.checked = true;
+    passwordCheckbox.dispatchEvent(new Event('change'));
+    await flushPromises();
+
+    const passwordInput = document.body.querySelector<HTMLInputElement>('#share-password')!;
+    const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
+    setInputValue(passwordInput, 'stable password');
+    setInputValue(confirmInput, 'stable password');
+
+    await vi.waitFor(() => {
+      expect(document.body.textContent).toContain('Password protected');
+    }, { timeout: 10000 });
+
+    const protectedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
+    setInputValue(confirmInput, 'a different password');
+    await flushPromises();
+
+    expect(document.body.textContent).toContain('Passwords do not match.');
+    expect(findButtonByText('Copy link')?.disabled).toBe(true);
+    expect(document.body.querySelector<HTMLInputElement>('#share-link')!.value).toBe(protectedLink);
+  });
+
   it('does not copy a link whose settings changed while regenerating', async () => {
     wrapper = mountModal();
     await waitForGeneratedLink();
