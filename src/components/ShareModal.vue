@@ -263,12 +263,13 @@ onBeforeUnmount(() => {
             </h2>
             <p id="share-modal-description"
                class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-              Encrypted with AES-256-GCM, expiry time enforced, never stored on a server.
+              Encrypted with AES-256-GCM, expiry time enforced.
             </p>
           </div>
           <IconButton @click="handleClose"
                       icon="x"
                       label="Close share dialog"
+                      :animate-icon="false"
                       variant="secondary"
                       size="lg"
                       class="mb-0 mr-0" />

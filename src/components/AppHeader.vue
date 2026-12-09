@@ -41,7 +41,15 @@ const emit = defineEmits<{ share: []; }>();
                   :disabled="!store.getMarkdown"
                   icon="share"
                   label="Share note"
-                  class="motion-preset-rebound-left motion-delay-150"
+                  hover-animation="seesaw"
+                  class="motion-preset-rebound-left motion-delay-150 mb-0 mr-0 rounded-md
+                         px-2 py-1.5 text-xs font-semibold sm:px-3 sm:py-2 sm:text-sm
+                         drop-shadow-sm
+                         border-2 border-neutral-300 dark:border-neutral-400
+                         text-neutral-800 dark:text-neutral-200
+                         bg-transparent dark:bg-transparent
+                         hover:bg-neutral-200 dark:hover:bg-neutral-800
+                         transition-colors duration-200"
                   variant="secondary"
                   tooltip="Share"
                   size="md" />

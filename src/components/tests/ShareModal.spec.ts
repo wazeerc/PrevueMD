@@ -65,11 +65,8 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(dialog?.getAttribute('aria-labelledby')).toBe('share-modal-title');
 
     const description = document.getElementById('share-modal-description')?.textContent?.trim() ?? '';
-    const descriptionWords = description.split(/\s+/).filter(Boolean).length;
-    expect(descriptionWords).toBeGreaterThanOrEqual(10);
-    expect(descriptionWords).toBeLessThanOrEqual(12);
-    expect(description).toContain('AES-256-GCM');
-    expect(description).toContain('expiry time');
+    expect(description).toBe('Encrypted with AES-256-GCM, expiry time enforced.');
+    expect(description).not.toContain('server');
     expect(document.body.textContent).not.toContain('How this link stays secure');
 
     const input = await waitForGeneratedLink();
@@ -93,13 +90,15 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(wrapper.emitted('close')).toBeTruthy();
   });
 
-  it('does not render a clipped tooltip on the close button', async () => {
+  it('does not render a clipped tooltip or hover animation on the close button', async () => {
     wrapper = mountModal();
 
     const closeButton = document.body.querySelector<HTMLButtonElement>('button[aria-label="Close share dialog"]');
     await vi.waitFor(() => expect(document.activeElement).toBe(closeButton));
 
     expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+    const closeIcon = closeButton?.querySelector<HTMLElement>('div[alt]');
+    expect(closeIcon?.className).not.toContain('motion-preset-shake');
   });
 
   it('auto-updates the link when the expiry changes', async () => {

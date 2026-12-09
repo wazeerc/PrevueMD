@@ -65,9 +65,28 @@ describe('AppHeader component', () => {
     expect(labels[2]).toBe('download Icon');
 
     const shareButton = buttons[1];
-    expect(shareButton.classes()).not.toContain('bg-neutral-700');
-    expect(shareButton.classes()).not.toContain('hover:bg-neutral-200');
-    expect(shareButton.classes()).toContain('text-neutral-800');
+    const themeButton = buttons[0];
+    const sharedStyling = [
+      'rounded-md',
+      'px-2',
+      'py-1.5',
+      'border-2',
+      'border-neutral-300',
+      'bg-transparent',
+      'hover:bg-neutral-200',
+      'text-neutral-800',
+    ];
+
+    for (const className of sharedStyling) {
+      expect(themeButton.classes()).toContain(className);
+      expect(shareButton.classes()).toContain(className);
+    }
+
+    const shareIcon = shareButton.find('div[alt]');
+    const downloadIcon = buttons[2].find('div[alt]');
+    expect(shareIcon.classes()).toContain('group-hover:motion-preset-seesaw-lg');
+    expect(downloadIcon.classes()).toContain('group-hover:motion-preset-seesaw-lg');
+    expect(shareIcon.classes()).not.toContain('group-hover:motion-preset-shake');
   });
 
   it('should display sun icon when theme is dark', () => {
