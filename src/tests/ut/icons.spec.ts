@@ -47,4 +47,12 @@ describe('IconLibrary', () => {
     expect(share).toContain('stroke="currentColor"');
     expect(share).toContain('fill="currentColor"');
   });
+
+  it('should provide a cross icon for dialogs', () => {
+    const cross = IconLibrary('x', 'lg', 'secondary', 'default');
+
+    expect(cross).toContain('fill="currentColor"');
+    expect(cross).toContain('width="24"');
+    expect(cross).toContain('height="24"');
+  });
 });

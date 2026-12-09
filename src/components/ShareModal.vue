@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
             </p>
           </div>
           <IconButton @click="handleClose"
-                      icon="minimize"
+                      icon="x"
                       label="Close share dialog"
                       variant="secondary"
                       size="lg"
