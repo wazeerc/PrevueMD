@@ -294,6 +294,42 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(copyToClipboard).not.toHaveBeenCalled();
   });
 
+  it('does not copy when password validation fails while regenerating', async () => {
+    wrapper = mountModal();
+    await waitForGeneratedLink();
+
+    const passwordCheckbox = document.body.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    passwordCheckbox.checked = true;
+    passwordCheckbox.dispatchEvent(new Event('change'));
+    await flushPromises();
+
+    const passwordInput = document.body.querySelector<HTMLInputElement>('#share-password')!;
+    const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
+    setInputValue(passwordInput, 'stable password');
+    setInputValue(confirmInput, 'stable password');
+
+    await vi.waitFor(() => {
+      expect(document.body.textContent).toContain('Password protected');
+    }, { timeout: 10000 });
+
+    const protectedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
+    const expiry = document.body.querySelector<HTMLSelectElement>('#share-expiry')!;
+    expiry.value = '1h';
+    expiry.dispatchEvent(new Event('change'));
+    await flushPromises();
+
+    findButtonByText('Copy link')!.click();
+    setInputValue(confirmInput, 'a different password');
+
+    await vi.waitFor(() => {
+      const updatedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
+      expect(updatedLink).not.toBe(protectedLink);
+    }, { timeout: 10000 });
+    await flushPromises();
+
+    expect(copyToClipboard).not.toHaveBeenCalled();
+  });
+
   it('locks the page scroll while open and restores it on close', async () => {
     wrapper = mountModal();
     await waitForGeneratedLink();

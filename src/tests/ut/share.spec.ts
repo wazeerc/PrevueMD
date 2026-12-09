@@ -88,6 +88,12 @@ describe('extractShareTitle', () => {
     expect(title.length).toBeLessThanOrEqual(120);
     expect(performance.now() - startedAt).toBeLessThan(1000);
   });
+
+  it('preserves link text when a long title is truncated', () => {
+    const longUrl = `https://example.com/${'a'.repeat(1000)}`;
+
+    expect(extractShareTitle(`# See [link](${longUrl})`)).toBe('See link');
+  });
 });
 
 describe('shareExpiryToTimestamp', () => {

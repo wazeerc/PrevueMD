@@ -197,7 +197,13 @@ export function extractShareTitle(markdown: string): string {
     .split('\n')
     .map((line) => line.trim())
     .find((line) => line.length > 0);
-  const candidate = (headingMatch?.[1] ?? firstLine ?? '').slice(0, MAX_TITLE_SOURCE_LENGTH);
+  const titleSource = headingMatch?.[1] ?? firstLine ?? '';
+  let candidate = titleSource.slice(0, MAX_TITLE_SOURCE_LENGTH);
+
+  if (titleSource.length > MAX_TITLE_SOURCE_LENGTH) {
+    candidate = trimIncompleteMarkdownLink(candidate);
+  }
+
   const cleaned = candidate
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_`~>]/g, '')
@@ -206,6 +212,23 @@ export function extractShareTitle(markdown: string): string {
 
   if (cleaned.length === 0) return 'Untitled note';
   return cleaned.length > MAX_TITLE_LENGTH ? `${cleaned.slice(0, MAX_TITLE_LENGTH - 1)}…` : cleaned;
+}
+
+function trimIncompleteMarkdownLink(value: string): string {
+  const openIndex = value.lastIndexOf('[');
+  if (openIndex === -1) return value;
+
+  const remainder = value.slice(openIndex);
+  const textEnd = remainder.indexOf(']');
+  if (textEnd === -1) return value.slice(0, openIndex);
+
+  const hasUrlStart = remainder[textEnd + 1] === '(';
+  if (!hasUrlStart) return value;
+
+  const hasUrlEnd = remainder.indexOf(')', textEnd + 2) !== -1;
+  if (hasUrlEnd) return value;
+
+  return `${value.slice(0, openIndex)}${remainder.slice(1, textEnd)}`;
 }
 
 /**

@@ -187,7 +187,7 @@ async function handleCopy(): Promise<void> {
   if (link.value === null || isStale.value) {
     const generated = await generateLink();
     if (!generated || link.value === null) return;
-    if (isStale.value) {
+    if (!passwordValid.value || isStale.value) {
       statusMessage.value = 'Link settings changed while generating. Generate the link again before copying.';
       return;
     }
