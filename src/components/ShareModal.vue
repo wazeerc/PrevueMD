@@ -10,10 +10,11 @@ import {
   shareExpiryToTimestamp,
   type ShareExpiryOption,
 } from '@/utils/share';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import IconButton from './IconButton.vue';
 
 const MIN_PASSWORD_LENGTH = 8;
+const AUTO_UPDATE_DELAY = 400;
 const LONG_LINK_WARNING_LENGTH = 8000;
 const EXTREME_LINK_WARNING_LENGTH = 32000;
 
@@ -43,6 +44,7 @@ const generatedMarkdown = ref<string | null>(null);
 let activeTrap: ReturnType<typeof createFocusTrap> | null = null;
 let previousActiveElement: HTMLElement | null = null;
 let statusTimeout: ReturnType<typeof setTimeout> | null = null;
+let autoUpdateTimeout: ReturnType<typeof setTimeout> | null = null;
 let disposed = false;
 
 const markdown = computed<string>(() => store.getMarkdown ?? '');
@@ -61,13 +63,14 @@ const isStale = computed(() => link.value !== null && (
   || (passwordEnabled.value && password.value !== generatedPassword.value)
   || markdown.value !== generatedMarkdown.value
 ));
-const canGenerate = computed(() => hasMarkdown.value && passwordValid.value && !isGenerating.value);
-const actionLabel = computed(() => {
-  if (isGenerating.value) return 'Encrypting link…';
-  if (link.value === null) return 'Create secure link';
-  if (isStale.value) return 'Update link';
-  return 'Regenerate link';
+const staleMessage = computed(() => {
+  if (!isStale.value) return '';
+  return passwordValid.value
+    ? 'Updating link…'
+    : 'Finish the password to update the link';
 });
+const canGenerate = computed(() => hasMarkdown.value && passwordValid.value && !isGenerating.value);
+const actionLabel = computed(() => (isGenerating.value ? 'Encrypting link…' : 'Create secure link'));
 const expiryHint = computed(() => {
   const timestamp = shareExpiryToTimestamp(expiry.value);
   if (timestamp === null) return 'This link never expires. Anyone with it can read the note forever.';
@@ -98,6 +101,29 @@ const linkSummary = computed(() => {
 function handleAction(): void {
   if (!canGenerate.value) return;
   void generateLink();
+}
+
+function clearAutoUpdate(): void {
+  if (autoUpdateTimeout === null) return;
+
+  clearTimeout(autoUpdateTimeout);
+  autoUpdateTimeout = null;
+}
+
+function scheduleAutoUpdate(): void {
+  if (disposed) return;
+
+  clearAutoUpdate();
+  if (!hasMarkdown.value || !passwordValid.value) return;
+  if (link.value !== null && !isStale.value) return;
+
+  autoUpdateTimeout = setTimeout(() => {
+    autoUpdateTimeout = null;
+    if (disposed || isGenerating.value || !hasMarkdown.value || !passwordValid.value) return;
+    if (link.value !== null && !isStale.value) return;
+
+    void generateLink();
+  }, AUTO_UPDATE_DELAY);
 }
 
 async function generateLink(): Promise<boolean> {
@@ -148,7 +174,11 @@ async function generateLink(): Promise<boolean> {
     errorMessage.value = shareErrorMessage(error);
     return false;
   } finally {
-    if (!disposed) isGenerating.value = false;
+    if (!disposed) {
+      isGenerating.value = false;
+
+      if (link.value !== null && isStale.value) scheduleAutoUpdate();
+    }
   }
 }
 
@@ -180,6 +210,8 @@ function handleClose(): void {
   emit('close');
 }
 
+watch([expiry, passwordEnabled, password, confirmPassword, markdown], scheduleAutoUpdate);
+
 onMounted(() => {
   previousActiveElement = document.activeElement as HTMLElement | null;
 
@@ -198,6 +230,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true;
+  clearAutoUpdate();
   if (statusTimeout !== null) clearTimeout(statusTimeout);
   activeTrap?.deactivate();
   activeTrap = null;
@@ -328,7 +361,6 @@ onBeforeUnmount(() => {
                        autocomplete="new-password"
                        :aria-invalid="passwordError.length > 0"
                        :aria-describedby="passwordError ? 'share-password-error' : undefined"
-                       @keyup.enter="handleAction"
                        class="w-full rounded-md border border-neutral-300 bg-white px-2.5 py-2
                               font-sans text-sm text-neutral-800
                               dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200" />
@@ -351,7 +383,8 @@ onBeforeUnmount(() => {
           {{ errorMessage }}
         </p>
 
-        <button type="button"
+        <button v-if="link === null"
+                type="button"
                 :disabled="!canGenerate"
                 :class="[
                   'mt-5 w-full rounded-md px-3 py-2 font-sans text-sm font-semibold transition-colors duration-200',
@@ -371,8 +404,9 @@ onBeforeUnmount(() => {
               Share link
             </label>
             <span v-if="isStale"
+                  role="status"
                   class="text-xs font-medium text-amber-700 dark:text-amber-300">
-              Options changed — update the link
+              {{ staleMessage }}
             </span>
           </div>
 

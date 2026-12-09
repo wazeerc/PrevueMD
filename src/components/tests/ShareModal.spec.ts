@@ -76,6 +76,8 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(input.value).toMatch(/^http.+#\/share\/[A-Za-z0-9_-]+$/);
     expect(document.body.textContent).toContain('characters');
     expect(input.getAttribute('aria-describedby')).toBe('share-link-summary');
+    expect(findButtonByText('Create secure link')).toBeUndefined();
+    expect(findButtonByText('Update link')).toBeUndefined();
   });
 
   it('focuses the close button and closes with Escape', async () => {
@@ -100,20 +102,23 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
   });
 
-  it('marks the generated link stale when the expiry changes', async () => {
+  it('auto-updates the link when the expiry changes', async () => {
     wrapper = mountModal();
-    await waitForGeneratedLink();
+    const input = await waitForGeneratedLink();
+    const originalLink = input.value;
 
     const expiry = document.body.querySelector<HTMLSelectElement>('#share-expiry')!;
     expiry.value = '1h';
     expiry.dispatchEvent(new Event('change'));
     await flushPromises();
 
-    expect(document.body.textContent).toContain('Options changed — update the link');
     expect(expiry.value).toBe('1h');
-    expect(
-      Array.from(document.body.querySelectorAll('button')).some((button) => button.textContent?.includes('Update link'))
-    ).toBe(true);
+
+    await vi.waitFor(() => {
+      const updatedInput = document.body.querySelector<HTMLInputElement>('#share-link')!;
+      expect(updatedInput.value).not.toBe(originalLink);
+      expect(document.body.textContent).not.toContain('Updating link…');
+    }, { timeout: 10000 });
   });
 
   it('copies the generated link and announces it', async () => {
@@ -150,7 +155,6 @@ describe('ShareModal', { timeout: 15_000 }, () => {
       expect(copiedLink).toContain('#/share/');
       expect(copiedLink).not.toBe(originalLink);
     }, { timeout: 5000 });
-    expect(document.body.textContent).not.toContain('Options changed — update the link');
   });
 
   it('generates a password-protected link and reports the summary', async () => {
@@ -170,17 +174,21 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     confirmInput.dispatchEvent(new Event('input'));
     await flushPromises();
 
-    const updateButton = Array.from(document.body.querySelectorAll('button'))
-      .find((button) => button.textContent?.includes('Update link'));
-    expect(updateButton).toBeTruthy();
-
-    updateButton!.click();
-
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain('Password protected');
       const link = document.body.querySelector<HTMLInputElement>('#share-link')!;
       expect(link.value).toContain('#/share/');
-    }, { timeout: 5000 });
+    }, { timeout: 10000 });
+
+    const protectedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
+    passwordCheckbox.checked = false;
+    passwordCheckbox.dispatchEvent(new Event('change'));
+
+    await vi.waitFor(() => {
+      const unprotectedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
+      expect(unprotectedLink).not.toBe(protectedLink);
+      expect(document.body.textContent).not.toContain('Password protected');
+    }, { timeout: 10000 });
   });
 
   it('disables link creation for empty content', async () => {
@@ -215,7 +223,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     await flushPromises();
 
     expect(document.body.textContent).toContain('Use at least 8 characters.');
-    expect(findButtonByText('Update link')?.disabled).toBe(true);
+    expect(document.body.textContent).toContain('Finish the password to update the link');
     expect(findButtonByText('Copy link')?.disabled).toBe(true);
 
     setInputValue(passwordInput, 'long enough password');
@@ -223,18 +231,16 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     await flushPromises();
 
     expect(document.body.textContent).not.toContain('Use at least 8 characters.');
-    expect(findButtonByText('Update link')?.disabled).toBe(false);
     expect(findButtonByText('Copy link')?.disabled).toBe(false);
 
     setInputValue(confirmInput, 'a different password');
     await flushPromises();
 
     expect(document.body.textContent).toContain('Passwords do not match.');
-    expect(findButtonByText('Update link')?.disabled).toBe(true);
     expect(findButtonByText('Copy link')?.disabled).toBe(true);
   });
 
-  it('marks a protected link stale when the password changes', async () => {
+  it('auto-updates a protected link when the password changes', async () => {
     wrapper = mountModal();
     await waitForGeneratedLink();
 
@@ -247,48 +253,23 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
     setInputValue(passwordInput, 'first secret 1');
     setInputValue(confirmInput, 'first secret 1');
-    await flushPromises();
 
-    findButtonByText('Update link')!.click();
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain('Password protected');
-    }, { timeout: 5000 });
+    }, { timeout: 10000 });
+
+    const protectedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
 
     setInputValue(passwordInput, 'second secret 2');
     setInputValue(confirmInput, 'second secret 2');
     await flushPromises();
 
-    expect(document.body.textContent).toContain('Options changed — update the link');
-    expect(findButtonByText('Update link')?.disabled).toBe(false);
-
-    const originalLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
-    findButtonByText('Copy link')!.click();
-
     await vi.waitFor(() => {
       const regeneratedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
-      expect(regeneratedLink).not.toBe(originalLink);
-      expect(copyToClipboard).toHaveBeenCalledWith(regeneratedLink);
-    }, { timeout: 5000 });
-  });
-
-  it('records the expiry selected when generation starts', async () => {
-    wrapper = mountModal();
-    await waitForGeneratedLink();
-
-    const expiry = document.body.querySelector<HTMLSelectElement>('#share-expiry')!;
-    expiry.value = '1h';
-    expiry.dispatchEvent(new Event('change'));
-    await flushPromises();
-
-    findButtonByText('Update link')!.click();
-
-    expiry.value = '30d';
-    expiry.dispatchEvent(new Event('change'));
-
-    await vi.waitFor(() => {
-      expect(findButtonByText('Copy link')?.disabled).toBe(false);
-      expect(document.body.textContent).toContain('Options changed — update the link');
-    }, { timeout: 5000 });
+      expect(regeneratedLink).not.toBe(protectedLink);
+      expect(document.body.textContent).toContain('Password protected');
+      expect(document.body.textContent).not.toContain('Updating link…');
+    }, { timeout: 10000 });
   });
 
   it('does not copy a link whose settings changed while regenerating', async () => {
@@ -307,8 +288,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
 
     await vi.waitFor(() => {
       expect(findButtonByText('Copy link')?.disabled).toBe(false);
-      expect(document.body.textContent).toContain('Options changed — update the link');
-    }, { timeout: 5000 });
+    }, { timeout: 10000 });
     await flushPromises();
 
     expect(copyToClipboard).not.toHaveBeenCalled();

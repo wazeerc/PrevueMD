@@ -38,6 +38,7 @@ async function createShareLink(page: Page, options: ShareOptions = {}): Promise<
 
   const linkInput = dialog.locator('#share-link');
   await expect(linkInput).toHaveValue(/#\/share\//, { timeout: 15_000 });
+  const initialLink = await linkInput.inputValue();
 
   if (options.expiryLabel) {
     await dialog.getByLabel('Link expires').selectOption({ label: options.expiryLabel });
@@ -50,8 +51,8 @@ async function createShareLink(page: Page, options: ShareOptions = {}): Promise<
   }
 
   if (options.expiryLabel || options.password) {
-    await dialog.getByRole('button', { name: 'Update link' }).click();
-    await expect(dialog.getByText('Options changed — update the link')).toHaveCount(0);
+    await expect.poll(async () => linkInput.inputValue(), { timeout: 20_000 }).not.toBe(initialLink);
+    await expect(dialog.getByText('Updating link…')).toHaveCount(0);
   }
 
   const link = await linkInput.inputValue();
