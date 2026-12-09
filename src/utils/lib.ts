@@ -23,7 +23,7 @@ import { useToast } from "vue-toastification";
  *
  * @param textToCopyToClipboard - The text string to be copied to the clipboard
  * @throws {Error} If the clipboard API is not available or permission is denied
- * @returns A Promise that resolves when the text has been copied successfully
+ * @returns A Promise that resolves to `true` when the text was copied and `false` otherwise
  *
  * @example
  * ```typescript
@@ -31,13 +31,15 @@ import { useToast } from "vue-toastification";
  * // Shows toast "Copied to clipboard!"
  * ```
  */
-async function copyToClipboard(textToCopyToClipboard: string): Promise<void> {
+async function copyToClipboard(textToCopyToClipboard: string): Promise<boolean> {
   const toast = useToast();
   try {
     await navigator.clipboard.writeText(textToCopyToClipboard);
     toast.success('Copied to clipboard!');
+    return true;
   } catch (error) {
     toast.error(`Failed to copy to clipboard: ${error}`);
+    return false;
   }
 }
 
@@ -83,7 +85,7 @@ function downloadMarkdownFile(markdownContentToDownload: string): void {
 
 //#region: Focus Trap
 const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), a[href]:not([href=""]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])';
+  'button:not([disabled]), a[href]:not([href=""]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"]):not([disabled])';
 
 type FocusTrap = {
   activate: () => void;

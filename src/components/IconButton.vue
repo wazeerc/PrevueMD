@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { IconLibrary, type Icons, type IconSize, type IconState, type IconVariant } from '@/utils/icons';
 import { cn } from '@/utils/lib';
+import { computed } from 'vue';
 import AppTooltip from './AppTooltip.vue';
+
+type IconHoverAnimation = 'seesaw' | 'spin' | 'shake';
 
 type IconButtonProps = {
   icon: Icons;
@@ -14,6 +17,9 @@ type IconButtonProps = {
   size?: IconSize;
   tooltip?: string;
   tooltipDirection?: 'bottom' | 'top';
+  label?: string;
+  animateIcon?: boolean;
+  hoverAnimation?: IconHoverAnimation;
 };
 
 const props = withDefaults(defineProps<IconButtonProps>(), {
@@ -23,15 +29,26 @@ const props = withDefaults(defineProps<IconButtonProps>(), {
   size: 'md',
   tooltip: '',
   tooltipDirection: 'bottom',
+  label: '',
+  animateIcon: true,
+});
+
+const iconHoverAnimation = computed<IconHoverAnimation | null>(() => {
+  if (!props.animateIcon || props.disabled) return null;
+  if (props.icon === 'sun' || props.icon === 'moon') return 'spin';
+  if (props.hoverAnimation) return props.hoverAnimation;
+
+  return props.variant === 'primary' ? 'seesaw' : 'shake';
 });
 
 </script>
 
 <template>
   <AppTooltip :text="!disabled ? tooltip : ''" :direction="tooltipDirection">
-    <button :disabled="disabled"
+    <button type="button"
+            :disabled="disabled"
             :aria-disabled="disabled"
-            :aria-label="`${icon} Icon`"
+            :aria-label="label || `${icon} Icon`"
             @click="onClick"
             :class="cn('inline-flex items-center drop-shadow-sm disabled:cursor-not-allowed relative transition-all duration-200',
               variant === 'primary' && [
@@ -68,9 +85,9 @@ const props = withDefaults(defineProps<IconButtonProps>(), {
       <div v-html="IconLibrary(icon, size, variant, disabled ? 'disabled' : 'default')"
            :alt="`${icon} Icon`"
            :class="cn(
-             variant === 'primary' && !disabled && 'group-hover:motion-preset-seesaw-lg',
-             (icon === 'sun' || icon === 'moon') && 'group-hover:motion-preset-spin',
-             variant === 'secondary' && !disabled && 'group-hover:motion-preset-shake motion-duration-1000'
+             iconHoverAnimation === 'seesaw' && 'group-hover:motion-preset-seesaw-lg',
+             iconHoverAnimation === 'spin' && 'group-hover:motion-preset-spin',
+             iconHoverAnimation === 'shake' && 'group-hover:motion-preset-shake motion-duration-1000'
            )" />
     </button>
   </AppTooltip>

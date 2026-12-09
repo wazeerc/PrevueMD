@@ -5,6 +5,7 @@ import "@/styles/toast.css";
 import App from "@/App.vue";
 import { useStore } from "@/store";
 import { preloadMarkdownParser } from "@/utils/markdown-parser";
+import { isShareHash } from "@/utils/share";
 import { createPinia } from "pinia";
 import { registerSW } from 'virtual:pwa-register';
 import { createApp } from "vue";
@@ -56,7 +57,7 @@ try {
 
 app.mount("#app");
 
-if (window.location.hash) {
+if (window.location.hash && !isShareHash(window.location.hash)) {
   history.replaceState(null, '', window.location.pathname + window.location.search);
 }
 
@@ -69,7 +70,7 @@ const isMobileDevice = () => {
 if (isMobileDevice()) {
   setTimeout(() => {
     const toast = useToast();
-    toast.warning("Note: PrevueMD works best on desktop.", {
+    toast.warning("Heads up: PrevueMD works best on desktop.", {
       timeout: 2000,
       position: POSITION.BOTTOM_CENTER,
       closeOnClick: true,

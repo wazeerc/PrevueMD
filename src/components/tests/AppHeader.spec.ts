@@ -18,11 +18,11 @@ describe('AppHeader component', () => {
   });
 
   it('should download markdown content on download btn click', async () => {
-    let downloadButton = wrapper.findAll("button")[1]; // Second button is download
+    let downloadButton = wrapper.find('button[aria-label="download Icon"]');
 
     await downloadButton.trigger('click');
 
-    downloadButton = wrapper.findAll("button")[1];
+    downloadButton = wrapper.find('button[aria-label="download Icon"]');
     expect(downloadButton.attributes("class")).toContain('motion-preset-rebound-left');
     expect(downloadButton.attributes("disabled")).toBeFalsy();
   });
@@ -31,8 +31,62 @@ describe('AppHeader component', () => {
     store.$patch({ markdown: '' });
     await nextTick();
 
-    const downloadButton = wrapper.findAll("button")[1]; // Second button is download
+    const downloadButton = wrapper.find('button[aria-label="download Icon"]');
     expect(downloadButton.attributes("disabled")).toBe("");
+  });
+
+  it('should render a share button that is disabled without markdown', async () => {
+    store.$patch({ markdown: '' });
+    await nextTick();
+
+    const shareButton = wrapper.find('button[aria-label="Share file"]');
+    expect(shareButton.exists()).toBe(true);
+    expect(shareButton.attributes('disabled')).toBe('');
+  });
+
+  it('should emit share when the share button is clicked', async () => {
+    store.$patch({ markdown: '# Share me' });
+    await nextTick();
+
+    const shareButton = wrapper.find('button[aria-label="Share file"]');
+    expect(shareButton.attributes('disabled')).toBeUndefined();
+
+    await shareButton.trigger('click');
+
+    expect(wrapper.emitted('share')).toHaveLength(1);
+  });
+
+  it('should place a secondary share button between the theme toggle and download', () => {
+    const buttons = wrapper.findAll('button');
+    const labels = buttons.map((button) => button.attributes('aria-label'));
+
+    expect(labels[0]).toMatch(/^(sun|moon) Icon$/);
+    expect(labels[1]).toBe('Share file');
+    expect(labels[2]).toBe('download Icon');
+
+    const shareButton = buttons[1];
+    const themeButton = buttons[0];
+    const sharedStyling = [
+      'rounded-md',
+      'px-2',
+      'py-1.5',
+      'border-2',
+      'border-neutral-300',
+      'bg-transparent',
+      'hover:bg-neutral-200',
+      'text-neutral-800',
+    ];
+
+    for (const className of sharedStyling) {
+      expect(themeButton.classes()).toContain(className);
+      expect(shareButton.classes()).toContain(className);
+    }
+
+    const shareIcon = shareButton.find('div[alt]');
+    const downloadIcon = buttons[2].find('div[alt]');
+    expect(shareIcon.classes()).toContain('group-hover:motion-preset-seesaw-lg');
+    expect(downloadIcon.classes()).toContain('group-hover:motion-preset-seesaw-lg');
+    expect(shareIcon.classes()).not.toContain('group-hover:motion-preset-shake');
   });
 
   it('should display sun icon when theme is dark', () => {

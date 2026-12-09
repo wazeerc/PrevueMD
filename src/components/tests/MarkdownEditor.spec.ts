@@ -46,6 +46,22 @@ describe("MarkdownEditor component", () => {
     expect(store.getMarkdown).toBe(testInput);
   });
 
+  it("should skip a scheduled parse when the markdown has changed", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const parseSpy = vi.spyOn(store, "handleParseMarkdown").mockResolvedValue(undefined);
+
+      await textarea.setValue("# first");
+      store.setMarkdown("# second");
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(parseSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("should display word and char counts", async () => {
     await textarea.setValue("# Hello World");
 

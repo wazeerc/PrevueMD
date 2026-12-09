@@ -37,4 +37,22 @@ describe('IconLibrary', () => {
     expect(result).toContain(defaultWidthStr);
     expect(result).toContain(defaultHeightStr);
   });
+
+  it('should convert stroke colors to currentColor for stroke-based icons', () => {
+    const clock = IconLibrary('clock', 'md', 'secondary', 'default');
+    const share = IconLibrary('share', 'md', 'secondary', 'default');
+
+    expect(clock).toContain('stroke="currentColor"');
+    expect(clock).not.toContain('stroke="#000000"');
+    expect(share).toContain('stroke="currentColor"');
+    expect(share).toContain('fill="currentColor"');
+  });
+
+  it('should provide a cross icon for dialogs', () => {
+    const cross = IconLibrary('x', 'lg', 'secondary', 'default');
+
+    expect(cross).toContain('fill="currentColor"');
+    expect(cross).toContain('width="24"');
+    expect(cross).toContain('height="24"');
+  });
 });
