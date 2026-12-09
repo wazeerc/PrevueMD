@@ -33,7 +33,7 @@ export interface SanitizedSharedMarkup {
 
 /**
  * Sanitizes parser output before it is rendered with `v-html` for a shared
- * note. Markdown is parsed without raw HTML, so this is defense in depth:
+ * file. Markdown is parsed without raw HTML, so this is defense in depth:
  * dangerous elements and attributes are removed, unsafe URL schemes are
  * dropped, and remote images are blocked unless the viewer opts in.
  */

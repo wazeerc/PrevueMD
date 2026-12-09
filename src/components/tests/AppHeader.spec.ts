@@ -39,7 +39,7 @@ describe('AppHeader component', () => {
     store.$patch({ markdown: '' });
     await nextTick();
 
-    const shareButton = wrapper.find('button[aria-label="Share note"]');
+    const shareButton = wrapper.find('button[aria-label="Share file"]');
     expect(shareButton.exists()).toBe(true);
     expect(shareButton.attributes('disabled')).toBe('');
   });
@@ -48,7 +48,7 @@ describe('AppHeader component', () => {
     store.$patch({ markdown: '# Share me' });
     await nextTick();
 
-    const shareButton = wrapper.find('button[aria-label="Share note"]');
+    const shareButton = wrapper.find('button[aria-label="Share file"]');
     expect(shareButton.attributes('disabled')).toBeUndefined();
 
     await shareButton.trigger('click');
@@ -61,7 +61,7 @@ describe('AppHeader component', () => {
     const labels = buttons.map((button) => button.attributes('aria-label'));
 
     expect(labels[0]).toMatch(/^(sun|moon) Icon$/);
-    expect(labels[1]).toBe('Share note');
+    expect(labels[1]).toBe('Share file');
     expect(labels[2]).toBe('download Icon');
 
     const shareButton = buttons[1];

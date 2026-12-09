@@ -31,7 +31,7 @@ function tamperWithToken(token: string): string {
 async function createShareLink(page: Page, options: ShareOptions = {}): Promise<string> {
   await page.goto('/');
   await page.locator('textarea').fill(options.markdown ?? DEFAULT_MARKDOWN);
-  await page.getByRole('button', { name: 'Share note' }).click();
+  await page.getByRole('button', { name: 'Share file' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Share securely' });
   await expect(dialog).toBeVisible();
@@ -63,13 +63,13 @@ async function createShareLink(page: Page, options: ShareOptions = {}): Promise<
 test('share button is disabled until there is content', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('button', { name: 'Share note' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Share file' })).toBeDisabled();
 
   await page.locator('textarea').fill('# Ready');
-  await expect(page.getByRole('button', { name: 'Share note' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Share file' })).toBeEnabled();
 });
 
-test('creates an encrypted link that opens as read-only shared note', async ({ page, context }) => {
+test('creates an encrypted link that opens as read-only shared file', async ({ page, context }) => {
   const link = await createShareLink(page);
 
   const viewer = await context.newPage();
@@ -77,7 +77,7 @@ test('creates an encrypted link that opens as read-only shared note', async ({ p
 
   await expect(viewer.getByRole('heading', { name: 'Shared roadmap' })).toBeVisible();
   await expect(viewer.getByText('Encrypted link')).toBeVisible();
-  await expect(viewer.getByText('Shared note')).toBeVisible();
+  await expect(viewer.getByText('Shared file')).toBeVisible();
   await expect(viewer.getByText(/Expires in 7 days/)).toBeVisible();
   await expect(viewer.locator('textarea')).toHaveCount(0);
   await expect(viewer.getByRole('button', { name: 'Open in editor' })).toBeVisible();
@@ -94,17 +94,17 @@ test('password-protected links require the correct password', async ({ page, con
   await expect(viewer.getByText('Shared roadmap')).toHaveCount(0);
 
   await viewer.getByLabel('Password', { exact: true }).fill('wrong-password');
-  await viewer.getByRole('button', { name: 'Unlock note' }).click();
+  await viewer.getByRole('button', { name: 'Unlock file' }).click();
   await expect(viewer.getByRole('alert')).toContainText('incorrect');
 
   await viewer.getByLabel('Password', { exact: true }).fill(password);
-  await viewer.getByRole('button', { name: 'Unlock note' }).click();
+  await viewer.getByRole('button', { name: 'Unlock file' }).click();
 
   await expect(viewer.getByRole('heading', { name: 'Shared roadmap' })).toBeVisible();
   await expect(viewer.getByText('Password protected')).toBeVisible();
 });
 
-test('expired links refuse to reveal the note', async ({ page, context }) => {
+test('expired links refuse to reveal the file', async ({ page, context }) => {
   const link = await createShareLink(page, { expiryLabel: '1 hour' });
 
   const viewer = await context.newPage();
@@ -131,7 +131,7 @@ test('damaged links show a helpful error instead of content', async ({ page, con
   await expect(viewer.getByRole('heading', { name: 'Shared roadmap' })).toHaveCount(0);
 });
 
-test('in-note anchor links stay inside the shared view', async ({ page, context }) => {
+test('in-file anchor links stay inside the shared view', async ({ page, context }) => {
   const markdown = [
     '# Contents',
     '',
@@ -176,7 +176,7 @@ test('remote images stay blocked until the reader opts in', async ({ page, conte
   await expect(viewer.getByText('remote image was blocked')).toHaveCount(0);
 });
 
-test('continues in the editor without caching the shared note', async ({ page, browser }) => {
+test('continues in the editor without caching the shared file', async ({ page, browser }) => {
   const link = await createShareLink(page);
   const viewerContext = await browser.newContext();
   const viewer = await viewerContext.newPage();

@@ -44,7 +44,7 @@ describe('PrevueMD', () => {
     store.$patch({ markdown: '# Share me' });
     await nextTick();
 
-    await wrapper.find('button[aria-label="Share note"]').trigger('click');
+    await wrapper.find('button[aria-label="Share file"]').trigger('click');
     await nextTick();
 
     expect(document.body.querySelector('[role="dialog"][aria-labelledby="share-modal-title"]')).toBeTruthy();

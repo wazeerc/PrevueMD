@@ -70,7 +70,7 @@ const isMobileDevice = () => {
 if (isMobileDevice()) {
   setTimeout(() => {
     const toast = useToast();
-    toast.warning("Note: PrevueMD works best on desktop.", {
+    toast.warning("Heads up: PrevueMD works best on desktop.", {
       timeout: 2000,
       position: POSITION.BOTTOM_CENTER,
       closeOnClick: true,

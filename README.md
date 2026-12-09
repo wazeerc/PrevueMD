@@ -32,25 +32,25 @@ I did not like the markdown editor on GitHub, so I decided to build my own.
 
 ## Secure sharing (no database)
 
-PrevueMD can turn the current note into a self-contained, encrypted share link. Nothing is uploaded, and no database or backend is involved.
+PrevueMD can turn the current file into a self-contained, encrypted share link. Nothing is uploaded, and no database or backend is involved.
 
-- The note is compressed with `deflate-raw` and encrypted in the browser with AES-256-GCM.
+- The file is compressed with `deflate-raw` and encrypted in the browser with AES-256-GCM.
 - Everything lives in the URL fragment (`#/share/…`). Browsers never send fragments to a server, so the content stays client-side.
 - The expiry timestamp is inside the encrypted, authenticated payload. PrevueMD refuses to open a link after it expires.
 - An optional password derives the encryption key with PBKDF2-SHA-256, so link holders also need the password.
-- Shared notes render through the same sanitized Markdown pipeline, with unsafe URLs removed and remote images blocked until the reader opts in.
-- Readers can copy the Markdown or continue editing the note without asking the sender for a file. Continuing in the editor does not write the shared note to the local draft cache; remote images in the note will load in the editor preview.
+- Shared files render through the same sanitized Markdown pipeline, with unsafe URLs removed and remote images blocked until the reader opts in.
+- Readers can copy the Markdown or continue editing the file without asking the sender for a file. Continuing in the editor does not write the shared file to the local draft cache; remote images in the file will load in the editor preview.
 
 Limitations of a database-free design:
 
 - Expiry is enforced by the app, not by a server. Someone who already saved the content keeps it.
-- Passwordless links embed the decryption key, so a determined recipient can decrypt the note and create a new link (for example with a later expiry). Expiry discourages casual re-sharing; it is not enforcement.
+- Passwordless links embed the decryption key, so a determined recipient can decrypt the file and create a new link (for example with a later expiry). Expiry discourages casual re-sharing; it is not enforcement.
 - Password-protected links can be attacked offline. The 8-character minimum is not a guarantee — use a strong, unique password.
 - Links cannot be revoked or edited after they are generated.
-- Long notes produce long URLs; very long links may be truncated by some chat or email clients.
+- Long files produce long URLs; very long links may be truncated by some chat or email clients.
 - Web Crypto requires a secure context (HTTPS or `localhost`).
 
-Because the entire note is contained in the link, treat share links like passwords.
+Because the entire file is contained in the link, treat share links like passwords.
 
 ## Local Development Setup
 

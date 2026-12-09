@@ -62,7 +62,7 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     document.head.innerHTML = '';
   });
 
-  it('decrypts and renders a shared note without a password', async () => {
+  it('decrypts and renders a shared file without a password', async () => {
     const markdown = '# Shared heading\n\nBody text with **bold**.';
     const { token } = await createShareToken({ markdown, expiresAt: Date.now() + 7 * DAY });
     wrapper = await mountView(token);
@@ -72,7 +72,7 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     expect(wrapper.text()).toContain('Shared heading');
     expect(wrapper.text()).toContain('Body text with');
     expect(wrapper.find('article strong').text()).toBe('bold');
-    expect(wrapper.text()).toContain('Shared note');
+    expect(wrapper.text()).toContain('Shared file');
     expect(wrapper.text()).toContain('Expires in 7 days');
     expect(document.title).toContain('Shared heading');
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
@@ -83,7 +83,7 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
   });
 
-  it('shows the expired state without revealing the note', async () => {
+  it('shows the expired state without revealing the file', async () => {
     const { token } = await createShareToken({
       markdown: '# Should never render',
       expiresAt: Date.now() - 1000,
@@ -98,13 +98,13 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
   });
 
   it('asks for a password and rejects the wrong one', async () => {
-    const markdown = '# Protected note';
+    const markdown = '# Protected file';
     const { token } = await createShareToken({ markdown, password: 'correct password' });
     wrapper = await mountView(token);
 
     await waitForCondition(() => wrapper!.text().includes('Password required'));
 
-    const passwordInput = wrapper.find<HTMLInputElement>('#shared-note-password');
+    const passwordInput = wrapper.find<HTMLInputElement>('#shared-file-password');
     await passwordInput.setValue('wrong password');
     await wrapper.find('form').trigger('submit');
 
@@ -115,29 +115,29 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     await wrapper.find('form').trigger('submit');
 
     await waitForCondition(() => wrapper!.find('article').exists());
-    expect(wrapper.text()).toContain('Protected note');
+    expect(wrapper.text()).toContain('Protected file');
   });
 
   it('asks for a password when the submitted password is empty', async () => {
-    const { token } = await createShareToken({ markdown: '# Protected note', password: 'correct password' });
+    const { token } = await createShareToken({ markdown: '# Protected file', password: 'correct password' });
     wrapper = await mountView(token);
 
     await waitForCondition(() => wrapper!.text().includes('Password required'));
 
     await wrapper.find('form').trigger('submit');
 
-    expect(wrapper.text()).toContain('Enter the password to unlock this note.');
+    expect(wrapper.text()).toContain('Enter the password to unlock this file.');
     expect(wrapper.find('article').exists()).toBe(false);
   });
 
   it('labels links that never expire', async () => {
-    const { token } = await createShareToken({ markdown: '# Forever note', expiresAt: null });
+    const { token } = await createShareToken({ markdown: '# Forever file', expiresAt: null });
     wrapper = await mountView(token);
 
     await waitForCondition(() => wrapper!.find('article').exists());
 
     expect(wrapper.text()).toContain('No expiry');
-    expect(wrapper.text()).toContain('Forever note');
+    expect(wrapper.text()).toContain('Forever file');
   });
 
   it('shows an error for a damaged link', async () => {
@@ -172,7 +172,7 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     expect(wrapper.text()).not.toContain('remote image was blocked');
   });
 
-  it('keeps in-note anchors inside the view and prevents default navigation', async () => {
+  it('keeps in-file anchors inside the view and prevents default navigation', async () => {
     const markdown = [
       '# Contents',
       '',

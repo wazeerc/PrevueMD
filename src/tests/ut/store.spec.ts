@@ -97,9 +97,9 @@ describe('Store', () => {
     });
 
     it('should keep markdown in memory without persisting a draft when requested', () => {
-      store.setMarkdown('shared note content', { persistDraft: false });
+      store.setMarkdown('shared file content', { persistDraft: false });
 
-      expect(store.markdown).toBe('shared note content');
+      expect(store.markdown).toBe('shared file content');
       expect(cancelDraftSave).toHaveBeenCalled();
       expect(scheduleSaveDraft).not.toHaveBeenCalled();
       expect(clearDraft).not.toHaveBeenCalled();

@@ -137,13 +137,13 @@ export function shareErrorMessage(error: unknown): string {
     case 'crypto-unavailable':
       return 'Secure sharing needs a modern browser and a secure connection (HTTPS or localhost).';
     case 'password-required':
-      return 'This note is password protected.';
+      return 'This file is password protected.';
     case 'incorrect-password':
       return 'That password is incorrect. Try again.';
     case 'expired':
       return 'This share link has expired.';
     case 'too-large':
-      return 'This note is too large to fit in a share link. Try sharing a smaller document.';
+      return 'This file is too large to fit in a share link. Try sharing a smaller document.';
     default:
       return 'Something went wrong while handling the share link. Please try again.';
   }
@@ -188,7 +188,7 @@ export function formatShareExpiry(expiresAt: number | null, now: number = Date.n
 }
 
 /**
- * Derives a note title from the first Markdown heading, or from the first
+ * Derives a file title from the first Markdown heading, or from the first
  * non-empty line when the document has no heading.
  */
 export function extractShareTitle(markdown: string): string {
@@ -210,7 +210,7 @@ export function extractShareTitle(markdown: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 
-  if (cleaned.length === 0) return 'Untitled note';
+  if (cleaned.length === 0) return 'Untitled file';
   return cleaned.length > MAX_TITLE_LENGTH ? `${cleaned.slice(0, MAX_TITLE_LENGTH - 1)}…` : cleaned;
 }
 
@@ -232,7 +232,7 @@ function trimIncompleteMarkdownLink(value: string): string {
 }
 
 /**
- * Builds a share URL whose fragment carries the encrypted note. The fragment
+ * Builds a share URL whose fragment carries the encrypted file. The fragment
  * is never sent to a server.
  */
 export function buildShareUrl(token: string, baseUrl?: string): string {
@@ -259,7 +259,7 @@ export function parseShareHash(hash: string): string | null {
 }
 
 /**
- * Returns whether the location hash points at a shared note.
+ * Returns whether the location hash points at a shared file.
  */
 export function isShareHash(hash: string): boolean {
   return parseShareHash(hash) !== null;
@@ -274,7 +274,7 @@ export function inspectShareToken(token: string): ShareTokenInfo {
 }
 
 /**
- * Encrypts a note into a self-contained share token. The payload includes the
+ * Encrypts a file into a self-contained share token. The payload includes the
  * expiry timestamp and is authenticated, so the expiry cannot be extended
  * without breaking decryption.
  */

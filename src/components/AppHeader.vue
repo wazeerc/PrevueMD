@@ -40,7 +40,7 @@ const emit = defineEmits<{ share: []; }>();
       <IconButton @click="emit('share')"
                   :disabled="!store.getMarkdown"
                   icon="share"
-                  label="Share note"
+                  label="Share file"
                   hover-animation="seesaw"
                   class="motion-preset-rebound-left motion-delay-150 mb-0 mr-0 rounded-md
                          px-2 py-1.5 text-xs font-semibold sm:px-3 sm:py-2 sm:text-sm

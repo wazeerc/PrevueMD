@@ -73,7 +73,7 @@ const canGenerate = computed(() => hasMarkdown.value && passwordValid.value && !
 const actionLabel = computed(() => (isGenerating.value ? 'Encrypting link…' : 'Create secure link'));
 const expiryHint = computed(() => {
   const timestamp = shareExpiryToTimestamp(expiry.value);
-  if (timestamp === null) return 'This link never expires. Anyone with it can read the note forever.';
+  if (timestamp === null) return 'This link never expires. Anyone with it can read the file forever.';
 
   return `The link stops working after ${new Date(timestamp).toLocaleString(undefined, {
     dateStyle: 'medium',
@@ -83,7 +83,7 @@ const expiryHint = computed(() => {
 const linkLengthWarning = computed(() => {
   if (link.value === null) return '';
   if (linkLength.value > EXTREME_LINK_WARNING_LENGTH) {
-    return 'This link is extremely long and may be truncated by some apps. Consider shortening the note.';
+    return 'This link is extremely long and may be truncated by some apps. Consider shortening the file.';
   }
   if (linkLength.value > LONG_LINK_WARNING_LENGTH) {
     return 'This link is long and may be truncated by chat apps or email clients.';
@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
                 </span>
                 <span id="share-password-hint"
                       class="text-xs text-neutral-500 dark:text-neutral-400">
-                  Recipients must enter this password before the note is decrypted.
+                  Recipients must enter this password before the file is decrypted.
                 </span>
               </span>
             </label>

@@ -55,7 +55,7 @@ const shareIcon = IconLibrary('share', 'sm', 'secondary', 'default');
 const expiryLabel = computed(() => (payload.value ? formatShareExpiry(payload.value.expiresAt) : ''));
 const expiryTitle = computed(() => {
   const expiresAt = payload.value?.expiresAt;
-  if (!expiresAt) return 'This note does not expire.';
+  if (!expiresAt) return 'This file does not expire.';
 
   return `Expires ${new Date(expiresAt).toLocaleString(undefined, {
     dateStyle: 'medium',
@@ -79,15 +79,15 @@ watch([status, payload], () => {
   if (currentStatus === 'ready') {
     document.title = payload.value
       ? `${payload.value.title} · Shared with PrevueMD`
-      : 'Shared note · PrevueMD';
+      : 'Shared file · PrevueMD';
     return;
   }
 
   const titles: Record<Exclude<ViewStatus, 'ready'>, string> = {
-    loading: 'Opening shared note · PrevueMD',
-    password: 'Password protected note · PrevueMD',
-    expired: 'Expired shared note · PrevueMD',
-    error: 'Shared note unavailable · PrevueMD',
+    loading: 'Opening shared file · PrevueMD',
+    password: 'Password protected file · PrevueMD',
+    expired: 'Expired shared file · PrevueMD',
+    error: 'Shared file unavailable · PrevueMD',
   };
   document.title = titles[currentStatus];
 });
@@ -174,7 +174,7 @@ function fail(error: unknown): void {
 function handlePasswordSubmit(): void {
   if (isUnlocking.value) return;
   if (password.value.length === 0) {
-    passwordError.value = 'Enter the password to unlock this note.';
+    passwordError.value = 'Enter the password to unlock this file.';
     passwordInputRef.value?.focus();
     return;
   }
@@ -225,7 +225,7 @@ function applyShareMeta(): void {
     previousRobotsContent = robots.getAttribute('content');
     robots.setAttribute('content', 'noindex, nofollow');
   }
-  document.title = 'Opening shared note · PrevueMD';
+  document.title = 'Opening shared file · PrevueMD';
 }
 
 function restoreDocumentMeta(): void {
@@ -262,7 +262,7 @@ onBeforeUnmount(() => {
         <span class="inline-flex"
               aria-hidden="true"
               v-html="shareIcon" />
-        Shared note
+        Shared file
       </span>
     </div>
 
@@ -309,7 +309,7 @@ onBeforeUnmount(() => {
          role="status">
       <span class="inline-block h-8 w-8 animate-spin rounded-full border-2 border-neutral-400/50 border-t-[--vue-color-primary]" />
       <p class="font-sans text-sm text-neutral-500 dark:text-neutral-400">
-        Decrypting shared note…
+        Decrypting shared file…
       </p>
     </div>
 
@@ -325,24 +325,24 @@ onBeforeUnmount(() => {
           Password required
         </h2>
         <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-          The sender protected this note. Enter the password they shared with you to decrypt it.
+          The sender protected this file. Enter the password they shared with you to decrypt it.
         </p>
 
         <form class="mt-4 grid gap-3"
               @submit.prevent="handlePasswordSubmit">
           <div class="grid gap-1.5">
-            <label for="shared-note-password"
+            <label for="shared-file-password"
                    class="font-sans text-sm font-medium text-neutral-700 dark:text-neutral-300">
               Password
             </label>
             <div class="flex items-center gap-2">
-              <input id="shared-note-password"
+              <input id="shared-file-password"
                      ref="passwordInputRef"
                      v-model="password"
                      :type="showPassword ? 'text' : 'password'"
                      autocomplete="current-password"
                      :aria-invalid="passwordError.length > 0"
-                     :aria-describedby="passwordError ? 'shared-note-password-error' : undefined"
+                     :aria-describedby="passwordError ? 'shared-file-password-error' : undefined"
                      class="w-full rounded-md border border-neutral-300 bg-white px-2.5 py-2
                             font-sans text-sm text-neutral-800
                             dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200" />
@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
           </div>
 
           <p v-if="passwordError"
-             id="shared-note-password-error"
+             id="shared-file-password-error"
              role="alert"
              class="text-xs font-medium text-red-600 dark:text-red-400">
             {{ passwordError }}
@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
                          font-sans text-sm font-semibold text-neutral-100 transition-colors
                          hover:bg-neutral-600 disabled:cursor-not-allowed disabled:opacity-60
                          dark:bg-neutral-200 dark:text-neutral-800 dark:hover:bg-neutral-300">
-            {{ isUnlocking ? 'Unlocking…' : 'Unlock note' }}
+            {{ isUnlocking ? 'Unlocking…' : 'Unlock file' }}
           </button>
         </form>
 
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
            class="mt-4 inline-flex items-center rounded-md bg-neutral-700 px-3 py-2 font-sans text-sm
                   font-semibold text-neutral-100 transition-colors hover:bg-neutral-600
                   dark:bg-neutral-200 dark:text-neutral-800 dark:hover:bg-neutral-300">
-          Create your own note
+          Create your own file
         </a>
       </section>
     </div>
@@ -423,7 +423,7 @@ onBeforeUnmount(() => {
            class="mt-4 inline-flex items-center rounded-md bg-neutral-700 px-3 py-2 font-sans text-sm
                   font-semibold text-neutral-100 transition-colors hover:bg-neutral-600
                   dark:bg-neutral-200 dark:text-neutral-800 dark:hover:bg-neutral-300">
-          Create your own note
+          Create your own file
         </a>
       </section>
     </div>
@@ -475,7 +475,7 @@ onBeforeUnmount(() => {
              v-html="markup" />
         <p v-else
            class="font-sans text-sm text-neutral-500 dark:text-neutral-400">
-          This note is empty.
+          This file is empty.
         </p>
       </article>
     </section>
@@ -490,7 +490,7 @@ onBeforeUnmount(() => {
     <a href="/"
        class="font-sans text-sm text-neutral-500 transition-colors hover:text-neutral-600
               dark:text-neutral-400 dark:hover:text-neutral-600">
-      Create your own note
+      Create your own file
     </a>
   </footer>
 </template>

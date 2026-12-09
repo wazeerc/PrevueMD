@@ -66,7 +66,7 @@ describe('App', () => {
     expect(wrapper.find('[data-test="shared-view"]').exists()).toBe(false);
   });
 
-  it('renders the shared note view for a share hash', () => {
+  it('renders the shared file view for a share hash', () => {
     navigate('#/share/token-123');
     wrapper = mountApp();
 
@@ -88,15 +88,15 @@ describe('App', () => {
     expect(wrapper.find('[data-test="editor-view"]').exists()).toBe(false);
   });
 
-  it('opens a shared note in the editor and clears the hash', async () => {
+  it('opens a shared file in the editor and clears the hash', async () => {
     navigate('#/share/token-123');
     wrapper = mountApp();
 
-    wrapper.findComponent(SharedDocumentViewStub).vm.$emit('openInEditor', '# Loaded note');
+    wrapper.findComponent(SharedDocumentViewStub).vm.$emit('openInEditor', '# Loaded file');
     await nextTick();
 
-    expect(storeMock.setMarkdown).toHaveBeenCalledWith('# Loaded note', { persistDraft: false });
-    expect(storeMock.handleParseMarkdown).toHaveBeenCalledWith('# Loaded note');
+    expect(storeMock.setMarkdown).toHaveBeenCalledWith('# Loaded file', { persistDraft: false });
+    expect(storeMock.handleParseMarkdown).toHaveBeenCalledWith('# Loaded file');
     expect(window.location.hash).toBe('');
     expect(wrapper.find('[data-test="editor-view"]').exists()).toBe(true);
     expect(wrapper.find('[data-test="shared-view"]').exists()).toBe(false);

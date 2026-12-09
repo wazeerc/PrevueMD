@@ -71,7 +71,7 @@ describe('extractShareTitle', () => {
   });
 
   it('falls back to a default title for empty content', () => {
-    expect(extractShareTitle('   \n\n')).toBe('Untitled note');
+    expect(extractShareTitle('   \n\n')).toBe('Untitled file');
   });
 
   it('truncates long titles', () => {
@@ -169,7 +169,7 @@ describe('share tokens', () => {
   });
 
   it('compresses repetitive content', async () => {
-    const repetitive = `# Notes\n\n${'The same line over and over again.\n\n'.repeat(120)}`;
+    const repetitive = `# Files\n\n${'The same line over and over again.\n\n'.repeat(120)}`;
     const { token } = await createShareToken({ markdown: repetitive });
     const untouched = await createShareToken({ markdown: 'x' });
 
@@ -221,7 +221,7 @@ describe('share tokens', () => {
   });
 
   it('authenticates the envelope flags with the ciphertext', async () => {
-    const repetitive = `# Notes\n\n${'Repeated content for compression. '.repeat(1000)}`;
+    const repetitive = `# Files\n\n${'Repeated content for compression. '.repeat(1000)}`;
     const { token } = await createShareToken({ markdown: repetitive });
     expect(inspectShareToken(token).compressed).toBe(true);
 
@@ -246,7 +246,7 @@ describe('share tokens', () => {
     await expect(openShareToken(toBase64Url(bytes))).rejects.toMatchObject({ code: 'unsupported-version' });
   });
 
-  it('rejects notes larger than the share limit', async () => {
+  it('rejects files larger than the share limit', async () => {
     await expect(createShareToken({ markdown: 'x'.repeat(200_001) }))
       .rejects.toMatchObject({ code: 'too-large' });
   });
@@ -287,7 +287,7 @@ describe('share tokens', () => {
   });
 
   it('reports when the browser cannot decompress compressed links', async () => {
-    const repetitive = `# Notes\n\n${'The same line over and over again. '.repeat(2000)}`;
+    const repetitive = `# Files\n\n${'The same line over and over again. '.repeat(2000)}`;
     const { token } = await createShareToken({ markdown: repetitive });
     expect(inspectShareToken(token).compressed).toBe(true);
 
