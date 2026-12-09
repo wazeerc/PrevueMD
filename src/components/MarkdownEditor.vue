@@ -28,6 +28,7 @@ function decodeMarkdown(bytes: ArrayBuffer): string | null {
 }
 
 const debouncedParse = debounce((markdown: unknown) => {
+  if (markdown !== store.getMarkdown) return;
   store.handleParseMarkdown(markdown as string);
 }, 300);
 

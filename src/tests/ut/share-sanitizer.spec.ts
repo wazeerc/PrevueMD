@@ -131,4 +131,33 @@ describe('sanitizeSharedMarkup', () => {
 
     expect(result.markup).not.toContain('data:image/svg+xml');
   });
+
+  it('preserves disabled task-list checkboxes and their state', () => {
+    const markup = [
+      '<ul>',
+      '<li><input type="checkbox" disabled checked> Done</li>',
+      '<li><input type="checkbox" disabled> Pending</li>',
+      '</ul>',
+    ].join('');
+
+    const result = sanitizeSharedMarkup(markup);
+
+    expect(result.markup).toContain('checked');
+    expect(result.markup.match(/type="checkbox"/g)).toHaveLength(2);
+  });
+
+  it('removes interactive or non-checkbox inputs', () => {
+    const markup = [
+      '<p><input type="text" value="untouched"></p>',
+      '<p><input type="checkbox" onclick="alert(1)"></p>',
+      '<p><input type="checkbox" disabled name="evil" value="x"></p>',
+    ].join('');
+
+    const result = sanitizeSharedMarkup(markup);
+
+    expect(result.markup).not.toContain('type="text"');
+    expect(result.markup).not.toContain('onclick');
+    expect(result.markup).not.toContain('name="evil"');
+    expect(result.markup.match(/type="checkbox"/g)).toHaveLength(1);
+  });
 });

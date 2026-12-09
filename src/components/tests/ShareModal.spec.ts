@@ -38,6 +38,11 @@ function findButtonByText(text: string): HTMLButtonElement | undefined {
     .find((button) => button.textContent?.includes(text));
 }
 
+function setInputValue(input: HTMLInputElement, value: string): void {
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
+
 describe('ShareModal', { timeout: 15_000 }, () => {
   let wrapper: VueWrapper | null = null;
 
@@ -203,6 +208,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
 
     expect(document.body.textContent).toContain('Use at least 8 characters.');
     expect(findButtonByText('Update link')?.disabled).toBe(true);
+    expect(findButtonByText('Copy link')?.disabled).toBe(true);
 
     setInputValue(passwordInput, 'long enough password');
     setInputValue(confirmInput, 'long enough password');
@@ -210,12 +216,71 @@ describe('ShareModal', { timeout: 15_000 }, () => {
 
     expect(document.body.textContent).not.toContain('Use at least 8 characters.');
     expect(findButtonByText('Update link')?.disabled).toBe(false);
+    expect(findButtonByText('Copy link')?.disabled).toBe(false);
 
     setInputValue(confirmInput, 'a different password');
     await flushPromises();
 
     expect(document.body.textContent).toContain('Passwords do not match.');
     expect(findButtonByText('Update link')?.disabled).toBe(true);
+    expect(findButtonByText('Copy link')?.disabled).toBe(true);
+  });
+
+  it('marks a protected link stale when the password changes', async () => {
+    wrapper = mountModal();
+    await waitForGeneratedLink();
+
+    const passwordCheckbox = document.body.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    passwordCheckbox.checked = true;
+    passwordCheckbox.dispatchEvent(new Event('change'));
+    await flushPromises();
+
+    const passwordInput = document.body.querySelector<HTMLInputElement>('#share-password')!;
+    const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
+    setInputValue(passwordInput, 'first secret 1');
+    setInputValue(confirmInput, 'first secret 1');
+    await flushPromises();
+
+    findButtonByText('Update link')!.click();
+    await vi.waitFor(() => {
+      expect(document.body.textContent).toContain('Password protected');
+    }, { timeout: 5000 });
+
+    setInputValue(passwordInput, 'second secret 2');
+    setInputValue(confirmInput, 'second secret 2');
+    await flushPromises();
+
+    expect(document.body.textContent).toContain('Options changed — update the link');
+    expect(findButtonByText('Update link')?.disabled).toBe(false);
+
+    const originalLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
+    findButtonByText('Copy link')!.click();
+
+    await vi.waitFor(() => {
+      const regeneratedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
+      expect(regeneratedLink).not.toBe(originalLink);
+      expect(copyToClipboard).toHaveBeenCalledWith(regeneratedLink);
+    }, { timeout: 5000 });
+  });
+
+  it('records the expiry selected when generation starts', async () => {
+    wrapper = mountModal();
+    await waitForGeneratedLink();
+
+    const expiry = document.body.querySelector<HTMLSelectElement>('#share-expiry')!;
+    expiry.value = '1h';
+    expiry.dispatchEvent(new Event('change'));
+    await flushPromises();
+
+    findButtonByText('Update link')!.click();
+
+    expiry.value = '30d';
+    expiry.dispatchEvent(new Event('change'));
+
+    await vi.waitFor(() => {
+      expect(findButtonByText('Copy link')?.disabled).toBe(false);
+      expect(document.body.textContent).toContain('Options changed — update the link');
+    }, { timeout: 5000 });
   });
 
   it('locks the page scroll while open and restores it on close', async () => {

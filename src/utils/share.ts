@@ -18,6 +18,7 @@ const MAX_MARKDOWN_LENGTH = 200_000;
 const MAX_TOKEN_LENGTH = 500_000;
 const MAX_PLAINTEXT_BYTES = 4_000_000;
 const MAX_TITLE_LENGTH = 120;
+const MAX_TITLE_SOURCE_LENGTH = 400;
 
 const SHARE_HASH_PREFIX = '/share/';
 const MINUTE = 60_000;
@@ -196,7 +197,7 @@ export function extractShareTitle(markdown: string): string {
     .split('\n')
     .map((line) => line.trim())
     .find((line) => line.length > 0);
-  const candidate = headingMatch?.[1] ?? firstLine ?? '';
+  const candidate = (headingMatch?.[1] ?? firstLine ?? '').slice(0, MAX_TITLE_SOURCE_LENGTH);
   const cleaned = candidate
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_`~>]/g, '')
@@ -328,7 +329,6 @@ export async function openShareToken(
   options: OpenShareOptions = {}
 ): Promise<SharePayload> {
   const envelope = readEnvelope(token);
-  const now = options.now ?? Date.now();
 
   if (envelope.info.passwordProtected && !options.password) {
     throw new ShareLinkError('password-required', { info: envelope.info });
@@ -365,6 +365,7 @@ export async function openShareToken(
 
   const decompressed = envelope.info.compressed ? await decompressBytes(plaintext) : plaintext;
   const payload = parsePayload(decodeUtf8(decompressed));
+  const now = options.now ?? Date.now();
 
   if (payload.expiresAt !== null && now >= payload.expiresAt) {
     throw new ShareLinkError('expired', { info: envelope.info, expiresAt: payload.expiresAt });

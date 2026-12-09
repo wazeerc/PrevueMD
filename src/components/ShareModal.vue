@@ -37,6 +37,7 @@ const copied = ref(false);
 
 const generatedExpiry = ref<ShareExpiryOption>('7d');
 const generatedPasswordEnabled = ref(false);
+const generatedPassword = ref<string | null>(null);
 const generatedMarkdown = ref<string | null>(null);
 
 let activeTrap: ReturnType<typeof createFocusTrap> | null = null;
@@ -57,6 +58,7 @@ const passwordError = computed(() => {
 const isStale = computed(() => link.value !== null && (
   expiry.value !== generatedExpiry.value
   || passwordEnabled.value !== generatedPasswordEnabled.value
+  || (passwordEnabled.value && password.value !== generatedPassword.value)
   || markdown.value !== generatedMarkdown.value
 ));
 const canGenerate = computed(() => hasMarkdown.value && passwordValid.value && !isGenerating.value);
@@ -98,45 +100,53 @@ function handleAction(): void {
   void generateLink();
 }
 
-async function generateLink(): Promise<void> {
+async function generateLink(): Promise<boolean> {
   if (!hasMarkdown.value) {
     errorMessage.value = 'Write something before creating a share link.';
-    return;
+    return false;
   }
   if (!passwordValid.value) {
     errorMessage.value = 'Set and confirm a valid password before creating the link.';
-    return;
+    return false;
   }
+
+  const generationExpiry = expiry.value;
+  const generationPasswordEnabled = passwordEnabled.value;
+  const generationPassword = password.value;
+  const generationMarkdown = markdown.value;
 
   isGenerating.value = true;
   errorMessage.value = '';
   statusMessage.value = '';
 
   try {
-    const expiresAt = shareExpiryToTimestamp(expiry.value);
+    const expiresAt = shareExpiryToTimestamp(generationExpiry);
     const created = await createShareToken({
-      markdown: markdown.value,
+      markdown: generationMarkdown,
       expiresAt,
-      password: passwordEnabled.value ? password.value : undefined,
+      password: generationPasswordEnabled ? generationPassword : undefined,
     });
-    if (disposed) return;
+    if (disposed) return false;
 
     const url = buildShareUrl(created.token);
     link.value = url;
     linkExpiresAt.value = created.expiresAt;
     linkPasswordProtected.value = created.passwordProtected;
     linkLength.value = url.length;
-    generatedExpiry.value = expiry.value;
-    generatedPasswordEnabled.value = passwordEnabled.value;
-    generatedMarkdown.value = markdown.value;
+    generatedExpiry.value = generationExpiry;
+    generatedPasswordEnabled.value = generationPasswordEnabled;
+    generatedPassword.value = generationPasswordEnabled ? generationPassword : null;
+    generatedMarkdown.value = generationMarkdown;
     statusMessage.value = created.passwordProtected
       ? 'Password-protected share link ready.'
       : 'Share link ready.';
+    return true;
   } catch (error) {
-    if (disposed) return;
+    if (disposed) return false;
 
     link.value = null;
     errorMessage.value = shareErrorMessage(error);
+    return false;
   } finally {
     if (!disposed) isGenerating.value = false;
   }
@@ -144,8 +154,10 @@ async function generateLink(): Promise<void> {
 
 async function handleCopy(): Promise<void> {
   if (isGenerating.value) return;
-  if (link.value === null || isStale.value) await generateLink();
-  if (link.value === null) return;
+  if (link.value === null || isStale.value) {
+    const generated = await generateLink();
+    if (!generated || link.value === null) return;
+  }
 
   const copySucceeded = await copyToClipboard(link.value);
   if (disposed || !copySucceeded) return;
@@ -373,6 +385,7 @@ onBeforeUnmount(() => {
                    @focus="($event.target as HTMLInputElement).select()" />
             <div class="flex gap-2">
               <button type="button"
+                      :disabled="isGenerating || (isStale && !canGenerate)"
                       class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-neutral-400
                              px-3 py-2 font-sans text-sm font-medium text-neutral-800 transition-colors
                              hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60

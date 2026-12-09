@@ -9,7 +9,6 @@ const BLOCKED_TAGS = new Set([
   'frame',
   'frameset',
   'iframe',
-  'input',
   'link',
   'math',
   'meta',
@@ -48,6 +47,11 @@ export function sanitizeSharedMarkup(
   for (const element of Array.from(documentNode.body.querySelectorAll('*'))) {
     const tagName = element.tagName.toLowerCase();
 
+    if (tagName === 'input') {
+      sanitizeTaskCheckbox(element as HTMLInputElement);
+      continue;
+    }
+
     if (BLOCKED_TAGS.has(tagName)) {
       element.remove();
       continue;
@@ -67,6 +71,25 @@ export function sanitizeSharedMarkup(
     markup: documentNode.body.innerHTML,
     blockedRemoteImages: blockedRemoteImages.length,
   };
+}
+
+function sanitizeTaskCheckbox(input: HTMLInputElement): void {
+  const isTaskCheckbox = input.type === 'checkbox' && input.disabled;
+
+  if (!isTaskCheckbox) {
+    input.remove();
+    return;
+  }
+
+  const checked = input.hasAttribute('checked');
+
+  for (const attribute of Array.from(input.attributes)) {
+    input.removeAttribute(attribute.name);
+  }
+
+  input.setAttribute('type', 'checkbox');
+  input.setAttribute('disabled', '');
+  if (checked) input.setAttribute('checked', '');
 }
 
 function sanitizeAttributes(element: Element): void {

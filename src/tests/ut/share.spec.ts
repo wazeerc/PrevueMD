@@ -42,8 +42,8 @@ function flipEnvelopeFlag(token: string, flag: number): string {
   return toBase64Url(bytes);
 }
 
-function craftEnvelope(overrides: { version?: number; flags?: number; iterations?: number }): string {
-  const bytes = new Uint8Array(64);
+function craftEnvelope(overrides: { version?: number; flags?: number; iterations?: number } = {}): string {
+  const bytes = new Uint8Array(82);
   const version = overrides.version ?? 1;
   const flags = overrides.flags ?? 0;
   const iterations = overrides.iterations ?? 0;
@@ -79,6 +79,14 @@ describe('extractShareTitle', () => {
 
     expect(title.endsWith('…')).toBe(true);
     expect(title.length).toBe(120);
+  });
+
+  it('processes bracket-heavy first lines in bounded time', () => {
+    const startedAt = performance.now();
+    const title = extractShareTitle(`# ${'['.repeat(100_000)}`);
+
+    expect(title.length).toBeLessThanOrEqual(120);
+    expect(performance.now() - startedAt).toBeLessThan(1000);
   });
 });
 
@@ -240,6 +248,14 @@ describe('share tokens', () => {
   it('rejects envelopes with unknown flags', async () => {
     await expect(openShareToken(craftEnvelope({ flags: 0b100 })))
       .rejects.toMatchObject({ code: 'malformed' });
+  });
+
+  it('accepts the structurally valid envelope fixture', () => {
+    expect(inspectShareToken(craftEnvelope())).toEqual({
+      version: 1,
+      passwordProtected: false,
+      compressed: false,
+    });
   });
 
   it('rejects envelopes with invalid password iteration counts', async () => {
