@@ -14,6 +14,7 @@ type IconButtonProps = {
   size?: IconSize;
   tooltip?: string;
   tooltipDirection?: 'bottom' | 'top';
+  label?: string;
 };
 
 const props = withDefaults(defineProps<IconButtonProps>(), {
@@ -23,15 +24,17 @@ const props = withDefaults(defineProps<IconButtonProps>(), {
   size: 'md',
   tooltip: '',
   tooltipDirection: 'bottom',
+  label: '',
 });
 
 </script>
 
 <template>
   <AppTooltip :text="!disabled ? tooltip : ''" :direction="tooltipDirection">
-    <button :disabled="disabled"
+    <button type="button"
+            :disabled="disabled"
             :aria-disabled="disabled"
-            :aria-label="`${icon} Icon`"
+            :aria-label="label || `${icon} Icon`"
             @click="onClick"
             :class="cn('inline-flex items-center drop-shadow-sm disabled:cursor-not-allowed relative transition-all duration-200',
               variant === 'primary' && [

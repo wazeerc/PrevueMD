@@ -5,6 +5,7 @@ import IconButton from "./IconButton.vue";
 
 const store = useStore();
 const debouncedDownload = debounce(store.handleDownloadMarkdownFile);
+const emit = defineEmits<{ share: []; }>();
 </script>
 
 <template>
@@ -42,6 +43,14 @@ const debouncedDownload = debounce(store.handleDownloadMarkdownFile);
                   class="motion-preset-rebound-left motion-delay-150"
                   variant="primary"
                   tooltip="Download"
+                  size="md" />
+      <IconButton @click="emit('share')"
+                  :disabled="!store.getMarkdown"
+                  icon="share"
+                  label="Share note"
+                  class="motion-preset-rebound-left motion-delay-200"
+                  variant="primary"
+                  tooltip="Share"
                   size="md" />
     </div>
   </header>

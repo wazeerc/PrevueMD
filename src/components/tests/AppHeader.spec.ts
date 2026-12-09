@@ -35,6 +35,27 @@ describe('AppHeader component', () => {
     expect(downloadButton.attributes("disabled")).toBe("");
   });
 
+  it('should render a share button that is disabled without markdown', async () => {
+    store.$patch({ markdown: '' });
+    await nextTick();
+
+    const shareButton = wrapper.find('button[aria-label="Share note"]');
+    expect(shareButton.exists()).toBe(true);
+    expect(shareButton.attributes('disabled')).toBe('');
+  });
+
+  it('should emit share when the share button is clicked', async () => {
+    store.$patch({ markdown: '# Share me' });
+    await nextTick();
+
+    const shareButton = wrapper.find('button[aria-label="Share note"]');
+    expect(shareButton.attributes('disabled')).toBeUndefined();
+
+    await shareButton.trigger('click');
+
+    expect(wrapper.emitted('share')).toHaveLength(1);
+  });
+
   it('should display sun icon when theme is dark', () => {
     store.$patch({ theme: 'dark' });
 

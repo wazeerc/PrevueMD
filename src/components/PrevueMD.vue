@@ -5,13 +5,15 @@ import Footer from "./AppFooter.vue";
 import Header from "./AppHeader.vue";
 import MarkdownEditor from "./MarkdownEditor.vue";
 import MarkdownPreview from "./MarkdownPreview.vue";
+import ShareModal from "./ShareModal.vue";
 
 const scrollPercentage = ref(0);
 const handleScroll = (percentage: number) => scrollPercentage.value = percentage;
+const isShareModalOpen = ref(false);
 </script>
 
 <template>
-  <Header />
+  <Header @share="isShareModalOpen = true" />
   <main :class="cn(
     'justify-center m-4 flex flex-col gap-4 overflow-auto',
     'sm:mx-8 sm:my-6',
@@ -38,4 +40,5 @@ const handleScroll = (percentage: number) => scrollPercentage.value = percentage
     </section>
   </main>
   <Footer />
+  <ShareModal v-if="isShareModalOpen" @close="isShareModalOpen = false" />
 </template>
