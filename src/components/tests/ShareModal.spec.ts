@@ -283,6 +283,29 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     }, { timeout: 5000 });
   });
 
+  it('does not copy a link whose settings changed while regenerating', async () => {
+    wrapper = mountModal();
+    await waitForGeneratedLink();
+
+    const expiry = document.body.querySelector<HTMLSelectElement>('#share-expiry')!;
+    expiry.value = '1h';
+    expiry.dispatchEvent(new Event('change'));
+    await flushPromises();
+
+    findButtonByText('Copy link')!.click();
+
+    expiry.value = '30d';
+    expiry.dispatchEvent(new Event('change'));
+
+    await vi.waitFor(() => {
+      expect(findButtonByText('Copy link')?.disabled).toBe(false);
+      expect(document.body.textContent).toContain('Options changed — update the link');
+    }, { timeout: 5000 });
+    await flushPromises();
+
+    expect(copyToClipboard).not.toHaveBeenCalled();
+  });
+
   it('locks the page scroll while open and restores it on close', async () => {
     wrapper = mountModal();
     await waitForGeneratedLink();

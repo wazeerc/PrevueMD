@@ -153,10 +153,14 @@ async function generateLink(): Promise<boolean> {
 }
 
 async function handleCopy(): Promise<void> {
-  if (isGenerating.value) return;
+  if (isGenerating.value || !passwordValid.value) return;
   if (link.value === null || isStale.value) {
     const generated = await generateLink();
     if (!generated || link.value === null) return;
+    if (isStale.value) {
+      statusMessage.value = 'Link settings changed while generating. Generate the link again before copying.';
+      return;
+    }
   }
 
   const copySucceeded = await copyToClipboard(link.value);
@@ -385,7 +389,7 @@ onBeforeUnmount(() => {
                    @focus="($event.target as HTMLInputElement).select()" />
             <div class="flex gap-2">
               <button type="button"
-                      :disabled="isGenerating || (isStale && !canGenerate)"
+                      :disabled="isGenerating || !passwordValid || (isStale && !canGenerate)"
                       class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-neutral-400
                              px-3 py-2 font-sans text-sm font-medium text-neutral-800 transition-colors
                              hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60
