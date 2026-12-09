@@ -135,6 +135,58 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(document.body.textContent).toContain('Share link copied to clipboard.');
   });
 
+  it('resets the copied state when the link is replaced', async () => {
+    wrapper = mountModal();
+    const input = await waitForGeneratedLink();
+    const originalLink = input.value;
+
+    findButtonByText('Copy link')!.click();
+    await vi.waitFor(() => expect(findButtonByText('Copied!')).toBeTruthy(), { timeout: 5000 });
+    expect(copyToClipboard).toHaveBeenCalledWith(input.value);
+
+    const expiry = document.body.querySelector<HTMLSelectElement>('#share-expiry')!;
+    expiry.value = '1h';
+    expiry.dispatchEvent(new Event('change'));
+
+    await vi.waitFor(() => {
+      const updatedInput = document.body.querySelector<HTMLInputElement>('#share-link')!;
+      expect(updatedInput.value).not.toBe(originalLink);
+      expect(findButtonByText('Copy link')).toBeTruthy();
+      expect(findButtonByText('Copied!')).toBeUndefined();
+    }, { timeout: 10000 });
+  });
+
+  it('renews an expired link before copying it', async () => {
+    wrapper = mountModal();
+    await waitForGeneratedLink();
+
+    const expiry = document.body.querySelector<HTMLSelectElement>('#share-expiry')!;
+    expiry.value = '1h';
+    expiry.dispatchEvent(new Event('change'));
+
+    await vi.waitFor(() => {
+      const updatedInput = document.body.querySelector<HTMLInputElement>('#share-link')!;
+      expect(updatedInput.value).toContain('#/share/');
+      expect(document.body.textContent).toContain('Expires in 60 minutes');
+    }, { timeout: 10000 });
+
+    const expiredLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 2 * 60 * 60 * 1000);
+
+    try {
+      findButtonByText('Copy link')!.click();
+      await new Promise((resolve) => setTimeout(resolve, 800));
+
+      expect(copyToClipboard).toHaveBeenCalled();
+      const copiedLink = vi.mocked(copyToClipboard).mock.calls.at(-1)?.[0];
+      expect(copiedLink).not.toBe(expiredLink);
+      expect(document.body.querySelector<HTMLInputElement>('#share-link')!.value).toBe(copiedLink);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('regenerates a stale link before copying it', async () => {
     wrapper = mountModal();
     const input = await waitForGeneratedLink();

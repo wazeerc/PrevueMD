@@ -63,6 +63,9 @@ const isStale = computed(() => link.value !== null && (
   || (passwordEnabled.value && password.value !== generatedPassword.value)
   || markdown.value !== generatedMarkdown.value
 ));
+function isLinkExpired(now: number = Date.now()): boolean {
+  return linkExpiresAt.value !== null && now >= linkExpiresAt.value;
+}
 const staleMessage = computed(() => {
   if (!isStale.value) return '';
   return passwordValid.value
@@ -163,6 +166,11 @@ async function generateLink(): Promise<boolean> {
     generatedPasswordEnabled.value = generationPasswordEnabled;
     generatedPassword.value = generationPasswordEnabled ? generationPassword : null;
     generatedMarkdown.value = generationMarkdown;
+    if (statusTimeout !== null) {
+      clearTimeout(statusTimeout);
+      statusTimeout = null;
+    }
+    copied.value = false;
     statusMessage.value = created.passwordProtected
       ? 'Password-protected share link ready.'
       : 'Share link ready.';
@@ -191,6 +199,11 @@ async function handleCopy(): Promise<void> {
       statusMessage.value = 'Link settings changed while generating. Generate the link again before copying.';
       return;
     }
+  }
+
+  if (isLinkExpired()) {
+    const renewed = await generateLink();
+    if (!renewed || link.value === null || !passwordValid.value || isStale.value || isLinkExpired()) return;
   }
 
   const copySucceeded = await copyToClipboard(link.value);

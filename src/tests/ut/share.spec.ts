@@ -94,6 +94,12 @@ describe('extractShareTitle', () => {
 
     expect(extractShareTitle(`# See [link](${longUrl})`)).toBe('See link');
   });
+
+  it('preserves link text when a truncated URL contains brackets', () => {
+    const longUrl = `https://[::1]/${'a'.repeat(1000)}`;
+
+    expect(extractShareTitle(`# See [link](${longUrl})`)).toBe('See link');
+  });
 });
 
 describe('shareExpiryToTimestamp', () => {

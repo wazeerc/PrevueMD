@@ -215,20 +215,25 @@ export function extractShareTitle(markdown: string): string {
 }
 
 function trimIncompleteMarkdownLink(value: string): string {
+  const urlStart = value.lastIndexOf('](');
+
+  if (urlStart !== -1) {
+    const hasUrlEnd = value.indexOf(')', urlStart + 2) !== -1;
+    if (hasUrlEnd) return value;
+
+    const openIndex = value.lastIndexOf('[', urlStart);
+    if (openIndex === -1) return value;
+
+    return `${value.slice(0, openIndex)}${value.slice(openIndex + 1, urlStart)}`;
+  }
+
   const openIndex = value.lastIndexOf('[');
   if (openIndex === -1) return value;
 
-  const remainder = value.slice(openIndex);
-  const textEnd = remainder.indexOf(']');
-  if (textEnd === -1) return value.slice(0, openIndex);
+  const closeIndex = value.indexOf(']', openIndex + 1);
+  if (closeIndex !== -1) return value;
 
-  const hasUrlStart = remainder[textEnd + 1] === '(';
-  if (!hasUrlStart) return value;
-
-  const hasUrlEnd = remainder.indexOf(')', textEnd + 2) !== -1;
-  if (hasUrlEnd) return value;
-
-  return `${value.slice(0, openIndex)}${remainder.slice(1, textEnd)}`;
+  return value.slice(0, openIndex);
 }
 
 /**
