@@ -112,6 +112,25 @@
     background-color: theme('colors.zinc.800/40');
   }
 
+  .shared-blocked-image {
+    display: inline-flex;
+    align-items: center;
+    margin: theme("spacing.1") 0;
+    padding: theme("spacing.1") theme("spacing.2");
+    border: 1px dashed theme("colors.neutral.400");
+    border-radius: theme("borderRadius.md");
+    background-color: theme("colors.neutral.100");
+    color: theme("colors.neutral.500");
+    font-family: theme("fontFamily.sans");
+    font-size: 0.75rem;
+  }
+
+  .dark .shared-blocked-image {
+    border-color: theme("colors.neutral.600");
+    background-color: theme("colors.neutral.800");
+    color: theme("colors.neutral.400");
+  }
+
   .header-footer {
     display: flex;
     align-items: center;
