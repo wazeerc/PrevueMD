@@ -18,11 +18,11 @@ describe('AppHeader component', () => {
   });
 
   it('should download markdown content on download btn click', async () => {
-    let downloadButton = wrapper.findAll("button")[1]; // Second button is download
+    let downloadButton = wrapper.find('button[aria-label="download Icon"]');
 
     await downloadButton.trigger('click');
 
-    downloadButton = wrapper.findAll("button")[1];
+    downloadButton = wrapper.find('button[aria-label="download Icon"]');
     expect(downloadButton.attributes("class")).toContain('motion-preset-rebound-left');
     expect(downloadButton.attributes("disabled")).toBeFalsy();
   });
@@ -31,7 +31,7 @@ describe('AppHeader component', () => {
     store.$patch({ markdown: '' });
     await nextTick();
 
-    const downloadButton = wrapper.findAll("button")[1]; // Second button is download
+    const downloadButton = wrapper.find('button[aria-label="download Icon"]');
     expect(downloadButton.attributes("disabled")).toBe("");
   });
 
@@ -54,6 +54,19 @@ describe('AppHeader component', () => {
     await shareButton.trigger('click');
 
     expect(wrapper.emitted('share')).toHaveLength(1);
+  });
+
+  it('should place a secondary share button between the theme toggle and download', () => {
+    const buttons = wrapper.findAll('button');
+    const labels = buttons.map((button) => button.attributes('aria-label'));
+
+    expect(labels[0]).toMatch(/^(sun|moon) Icon$/);
+    expect(labels[1]).toBe('Share note');
+    expect(labels[2]).toBe('download Icon');
+
+    const shareButton = buttons[1];
+    expect(shareButton.classes()).not.toContain('bg-neutral-700');
+    expect(shareButton.classes()).toContain('hover:bg-neutral-200');
   });
 
   it('should display sun icon when theme is dark', () => {

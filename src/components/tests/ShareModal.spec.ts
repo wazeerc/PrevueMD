@@ -33,6 +33,11 @@ async function waitForGeneratedLink(): Promise<HTMLInputElement> {
   return input!;
 }
 
+function findButtonByText(text: string): HTMLButtonElement | undefined {
+  return Array.from(document.body.querySelectorAll('button'))
+    .find((button) => button.textContent?.includes(text));
+}
+
 describe('ShareModal', { timeout: 15_000 }, () => {
   let wrapper: VueWrapper | null = null;
 
@@ -72,6 +77,15 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(wrapper.emitted('close')).toBeTruthy();
   });
 
+  it('does not render a clipped tooltip on the close button', async () => {
+    wrapper = mountModal();
+
+    const closeButton = document.body.querySelector<HTMLButtonElement>('button[aria-label="Close share dialog"]');
+    await vi.waitFor(() => expect(document.activeElement).toBe(closeButton));
+
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+  });
+
   it('marks the generated link stale when the expiry changes', async () => {
     wrapper = mountModal();
     await waitForGeneratedLink();
@@ -101,6 +115,28 @@ describe('ShareModal', { timeout: 15_000 }, () => {
 
     expect(copyToClipboard).toHaveBeenCalledWith(input.value);
     expect(document.body.textContent).toContain('Share link copied to clipboard.');
+  });
+
+  it('regenerates a stale link before copying it', async () => {
+    wrapper = mountModal();
+    const input = await waitForGeneratedLink();
+    const originalLink = input.value;
+
+    const expiry = document.body.querySelector<HTMLSelectElement>('#share-expiry')!;
+    expiry.value = '1h';
+    expiry.dispatchEvent(new Event('change'));
+    await flushPromises();
+
+    const copyButton = findButtonByText('Copy link');
+    copyButton!.click();
+
+    await vi.waitFor(() => {
+      expect(copyToClipboard).toHaveBeenCalled();
+      const copiedLink = vi.mocked(copyToClipboard).mock.calls.at(-1)?.[0];
+      expect(copiedLink).toContain('#/share/');
+      expect(copiedLink).not.toBe(originalLink);
+    }, { timeout: 5000 });
+    expect(document.body.textContent).not.toContain('Options changed — update the link');
   });
 
   it('generates a password-protected link and reports the summary', async () => {
@@ -142,6 +178,43 @@ describe('ShareModal', { timeout: 15_000 }, () => {
       .find((button) => button.textContent?.includes('Create secure link'));
     expect(actionButton?.disabled).toBe(true);
     expect(document.body.querySelector('#share-link')).toBeNull();
+  });
+
+  it('requires a long and matching password before generating a protected link', async () => {
+    wrapper = mountModal();
+    await waitForGeneratedLink();
+
+    const passwordCheckbox = document.body.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    passwordCheckbox.checked = true;
+    passwordCheckbox.dispatchEvent(new Event('change'));
+    await flushPromises();
+
+    const passwordInput = document.body.querySelector<HTMLInputElement>('#share-password')!;
+    const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
+    const setInputValue = (input: HTMLInputElement, value: string): void => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+
+    setInputValue(passwordInput, 'short');
+    setInputValue(confirmInput, 'short');
+    await flushPromises();
+
+    expect(document.body.textContent).toContain('Use at least 8 characters.');
+    expect(findButtonByText('Update link')?.disabled).toBe(true);
+
+    setInputValue(passwordInput, 'long enough password');
+    setInputValue(confirmInput, 'long enough password');
+    await flushPromises();
+
+    expect(document.body.textContent).not.toContain('Use at least 8 characters.');
+    expect(findButtonByText('Update link')?.disabled).toBe(false);
+
+    setInputValue(confirmInput, 'a different password');
+    await flushPromises();
+
+    expect(document.body.textContent).toContain('Passwords do not match.');
+    expect(findButtonByText('Update link')?.disabled).toBe(true);
   });
 
   it('locks the page scroll while open and restores it on close', async () => {
