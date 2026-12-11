@@ -25,7 +25,6 @@ const modalRef = ref<HTMLDivElement | null>(null);
 const expiry = ref<ShareExpiryOption>('7d');
 const passwordEnabled = ref(false);
 const password = ref('');
-const confirmPassword = ref('');
 const showPassword = ref(false);
 const link = ref<string | null>(null);
 const linkExpiresAt = ref<number | null>(null);
@@ -49,12 +48,10 @@ let disposed = false;
 
 const markdown = computed<string>(() => store.getMarkdown ?? '');
 const hasMarkdown = computed(() => markdown.value.trim().length > 0);
-const passwordValid = computed(() => !passwordEnabled.value
-  || (password.value.length >= MIN_PASSWORD_LENGTH && password.value === confirmPassword.value));
+const passwordValid = computed(() => !passwordEnabled.value || password.value.length >= MIN_PASSWORD_LENGTH);
 const passwordError = computed(() => {
   if (!passwordEnabled.value || password.value.length === 0) return '';
   if (password.value.length < MIN_PASSWORD_LENGTH) return `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
-  if (confirmPassword.value.length > 0 && password.value !== confirmPassword.value) return 'Passwords do not match.';
   return '';
 });
 const isStale = computed(() => link.value !== null && (
@@ -223,7 +220,7 @@ function handleClose(): void {
   emit('close');
 }
 
-watch([expiry, passwordEnabled, password, confirmPassword, markdown], scheduleAutoUpdate);
+watch([expiry, passwordEnabled, password, markdown], scheduleAutoUpdate);
 
 onMounted(() => {
   previousActiveElement = document.activeElement as HTMLElement | null;
@@ -362,22 +359,6 @@ onBeforeUnmount(() => {
                    class="text-xs text-neutral-500 dark:text-neutral-400">
                   At least {{ MIN_PASSWORD_LENGTH }} characters. There is no way to recover it.
                 </p>
-              </div>
-
-              <div class="grid gap-1.5">
-                <label for="share-password-confirm"
-                       class="font-sans text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                  Confirm password
-                </label>
-                <input id="share-password-confirm"
-                       v-model="confirmPassword"
-                       :type="showPassword ? 'text' : 'password'"
-                       autocomplete="new-password"
-                       :aria-invalid="passwordError.length > 0"
-                       :aria-describedby="passwordError ? 'share-password-error' : undefined"
-                       class="w-full rounded-md border border-neutral-300 bg-white px-2.5 py-2
-                              font-sans text-sm text-neutral-800
-                              dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200" />
               </div>
 
               <p v-if="passwordError"

@@ -47,7 +47,6 @@ async function createShareLink(page: Page, options: ShareOptions = {}): Promise<
   if (options.password) {
     await dialog.locator('input[type="checkbox"]').check();
     await dialog.locator('#share-password').fill(options.password);
-    await dialog.locator('#share-password-confirm').fill(options.password);
   }
 
   if (options.expiryLabel || options.password) {

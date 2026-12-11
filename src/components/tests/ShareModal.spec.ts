@@ -218,12 +218,11 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     await flushPromises();
 
     const passwordInput = document.body.querySelector<HTMLInputElement>('#share-password')!;
-    const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
     passwordInput.value = 'long enough password';
     passwordInput.dispatchEvent(new Event('input'));
-    confirmInput.value = 'long enough password';
-    confirmInput.dispatchEvent(new Event('input'));
     await flushPromises();
+
+    expect(document.body.querySelector('#share-password-confirm')).toBeNull();
 
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain('Password protected');
@@ -253,7 +252,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(document.body.querySelector('#share-link')).toBeNull();
   });
 
-  it('requires a long and matching password before generating a protected link', async () => {
+  it('requires a long password before generating a protected link', async () => {
     wrapper = mountModal();
     await waitForGeneratedLink();
 
@@ -263,14 +262,12 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     await flushPromises();
 
     const passwordInput = document.body.querySelector<HTMLInputElement>('#share-password')!;
-    const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
     const setInputValue = (input: HTMLInputElement, value: string): void => {
       input.value = value;
       input.dispatchEvent(new Event('input'));
     };
 
     setInputValue(passwordInput, 'short');
-    setInputValue(confirmInput, 'short');
     await flushPromises();
 
     expect(document.body.textContent).toContain('Use at least 8 characters.');
@@ -278,17 +275,10 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(findButtonByText('Copy link')?.disabled).toBe(true);
 
     setInputValue(passwordInput, 'long enough password');
-    setInputValue(confirmInput, 'long enough password');
     await flushPromises();
 
     expect(document.body.textContent).not.toContain('Use at least 8 characters.');
     expect(findButtonByText('Copy link')?.disabled).toBe(false);
-
-    setInputValue(confirmInput, 'a different password');
-    await flushPromises();
-
-    expect(document.body.textContent).toContain('Passwords do not match.');
-    expect(findButtonByText('Copy link')?.disabled).toBe(true);
   });
 
   it('auto-updates a protected link when the password changes', async () => {
@@ -301,9 +291,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     await flushPromises();
 
     const passwordInput = document.body.querySelector<HTMLInputElement>('#share-password')!;
-    const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
     setInputValue(passwordInput, 'first secret 1');
-    setInputValue(confirmInput, 'first secret 1');
 
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain('Password protected');
@@ -312,7 +300,6 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     const protectedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
 
     setInputValue(passwordInput, 'second secret 2');
-    setInputValue(confirmInput, 'second secret 2');
     await flushPromises();
 
     await vi.waitFor(() => {
@@ -321,33 +308,6 @@ describe('ShareModal', { timeout: 15_000 }, () => {
       expect(document.body.textContent).toContain('Password protected');
       expect(document.body.textContent).not.toContain('Updating link…');
     }, { timeout: 10000 });
-  });
-
-  it('disables Copy when only the confirmation changes on a protected link', async () => {
-    wrapper = mountModal();
-    await waitForGeneratedLink();
-
-    const passwordCheckbox = document.body.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    passwordCheckbox.checked = true;
-    passwordCheckbox.dispatchEvent(new Event('change'));
-    await flushPromises();
-
-    const passwordInput = document.body.querySelector<HTMLInputElement>('#share-password')!;
-    const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
-    setInputValue(passwordInput, 'stable password');
-    setInputValue(confirmInput, 'stable password');
-
-    await vi.waitFor(() => {
-      expect(document.body.textContent).toContain('Password protected');
-    }, { timeout: 10000 });
-
-    const protectedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;
-    setInputValue(confirmInput, 'a different password');
-    await flushPromises();
-
-    expect(document.body.textContent).toContain('Passwords do not match.');
-    expect(findButtonByText('Copy link')?.disabled).toBe(true);
-    expect(document.body.querySelector<HTMLInputElement>('#share-link')!.value).toBe(protectedLink);
   });
 
   it('does not copy a link whose settings changed while regenerating', async () => {
@@ -372,7 +332,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     expect(copyToClipboard).not.toHaveBeenCalled();
   });
 
-  it('does not copy when password validation fails while regenerating', async () => {
+  it('does not copy when the password becomes invalid while regenerating', async () => {
     wrapper = mountModal();
     await waitForGeneratedLink();
 
@@ -382,9 +342,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     await flushPromises();
 
     const passwordInput = document.body.querySelector<HTMLInputElement>('#share-password')!;
-    const confirmInput = document.body.querySelector<HTMLInputElement>('#share-password-confirm')!;
     setInputValue(passwordInput, 'stable password');
-    setInputValue(confirmInput, 'stable password');
 
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain('Password protected');
@@ -397,7 +355,7 @@ describe('ShareModal', { timeout: 15_000 }, () => {
     await flushPromises();
 
     findButtonByText('Copy link')!.click();
-    setInputValue(confirmInput, 'a different password');
+    setInputValue(passwordInput, '');
 
     await vi.waitFor(() => {
       const updatedLink = document.body.querySelector<HTMLInputElement>('#share-link')!.value;

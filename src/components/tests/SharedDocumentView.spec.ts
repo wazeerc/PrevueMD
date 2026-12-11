@@ -74,6 +74,7 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     expect(wrapper.find('article strong').text()).toBe('bold');
     expect(wrapper.text()).toContain('Shared file');
     expect(wrapper.text()).toContain('Expires in 7 days');
+    expect(wrapper.find('footer').text()).not.toContain('Create your own file');
     expect(document.title).toContain('Shared heading');
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
 
@@ -103,6 +104,8 @@ describe('SharedDocumentView', { timeout: 15_000 }, () => {
     wrapper = await mountView(token);
 
     await waitForCondition(() => wrapper!.text().includes('Password required'));
+
+    expect(wrapper.text()).not.toContain('Tip: passwords are never stored');
 
     const passwordInput = wrapper.find<HTMLInputElement>('#shared-file-password');
     await passwordInput.setValue('wrong password');
