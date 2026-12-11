@@ -373,9 +373,6 @@ onBeforeUnmount(() => {
           </button>
         </form>
 
-        <p class="mt-4 text-xs text-neutral-500 dark:text-neutral-400">
-          Tip: passwords are never stored, so only the sender can give you a new one.
-        </p>
       </section>
     </div>
 
@@ -487,10 +484,5 @@ onBeforeUnmount(() => {
             v-html="shieldIcon" />
       Decrypted in your browser. Nothing is stored on a server.
     </p>
-    <a href="/"
-       class="font-sans text-sm text-neutral-500 transition-colors hover:text-neutral-600
-              dark:text-neutral-400 dark:hover:text-neutral-600">
-      Create your own file
-    </a>
   </footer>
 </template>
